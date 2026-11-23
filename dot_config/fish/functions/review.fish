@@ -14,17 +14,19 @@ function __review_help
         'Review a diff in nvim (difftastic), with comments in .review.org.' \
         '' \
         'Usage: review [-p | -r] [TARGET]' \
-        '       review -w NAME' \
+        '       review PATH' \
+        '       review -w NAME | PATH' \
         '' \
         TARGET \
         '  (none)        this workspace\'s arm: chain(@)' \
         '  REVSET        any jj revset: one commit, a range A..B, an alias' \
         '  N | PR-URL    a GitHub PR (digits or a pull URL)' \
+        '  PATH          an existing directory (., ./x, ../x, ~/x, a/b): the arm of the workspace it is in' \
         '' \
         Options \
         '  -p, --pr          read TARGET as a PR (number, URL or branch); no TARGET lists open PRs' \
         '  -r, --revision    read TARGET as a revset, even when it is all digits' \
-        '  -w, --workspace NAME  review that workspace\'s arm, from that workspace' \
+        '  -w, --workspace NAME|PATH  review that workspace\'s arm, from that workspace' \
         '  -h, --help        show this help' \
         '' \
         Examples \
@@ -33,7 +35,8 @@ function __review_help
         '  review main..feat       a range' \
         '  review 247              PR #247' \
         '  review -p fix-login     the PR whose head branch is fix-login' \
-        '  review -w other         the arm of workspace "other"'
+        '  review -w other         the arm of workspace "other"' \
+        '  review ~/repo/.workspaces/other   the same, by path (works outside a jj repo)'
 end
 
 function __review_usage_error
@@ -126,7 +129,7 @@ function __review_pr_target --argument-names pr
     printf '%s\t%s\t%s\n' $number $head "$base@$remote..$head"
 end
 
-function review --description "Review a jj revset, a GitHub PR or a workspace's arm in nvim"
+function __review_run --description "Review a jj revset, a GitHub PR or a workspace's arm in nvim"
     # `pr N` predates the flags; kept so existing muscle memory and docs work.
     if test "$argv[1]" = pr
         set argv[1] --pr
@@ -216,5 +219,70 @@ function review --description "Review a jj revset, a GitHub PR or a workspace's 
     if test -n "$dir"
         popd
     end
+    return $code
+end
+
+# A word is path-shaped when it has a slash or starts with . or ~.
+function __review_pathlike --argument-names word
+    string match -qr '/|^[.~]' -- "$word"
+end
+
+function __review_expand --argument-names word
+    string replace -r '^~(?=/|$)' -- $HOME "$word"
+end
+
+# PATH may sit anywhere in a workspace; resolving the root first makes nvim start
+# there. The repo checks run in the target, so the caller's cwd does not matter,
+# and every exit goes through popd.
+function review --description "Review a jj revset, a GitHub PR, a workspace's arm or a workspace path in nvim"
+    set -l all $argv
+    test "$all[1]" = pr; and set all[1] --pr
+    argparse --name=review --exclusive p,r,w h/help p/pr r/revision 'w/workspace=' -- $all 2>/dev/null
+    or begin
+        __review_run $argv
+        return
+    end
+    if set -q _flag_help; or set -q argv[2]; or begin
+            set -q _flag_workspace; and set -q argv[1]
+        end
+        __review_run $all
+        return
+    end
+
+    set -l path
+    if set -q _flag_workspace
+        if __review_pathlike "$_flag_workspace"
+            set path (__review_expand "$_flag_workspace")
+            # A real workspace name may contain a slash: a directory wins, then the name.
+            if not test -d "$path"
+                if __review_jj workspace root --ignore-working-copy --name "$_flag_workspace" >/dev/null 2>&1
+                    __review_run $all
+                    return
+                end
+                echo "review: no such directory: $_flag_workspace" >&2
+                return 1
+            end
+        end
+    else if not set -q _flag_pr; and not set -q _flag_revision; and __review_pathlike "$argv[1]"
+        and not string match -qr '^https?://' -- "$argv[1]"
+        and test -d (__review_expand "$argv[1]")
+        set path (__review_expand "$argv[1]")
+    end
+    if test -z "$path"
+        __review_run $all
+        return
+    end
+
+    pushd "$path" >/dev/null; or return 1
+    set -l root (command jj workspace root --ignore-working-copy 2>/dev/null)
+    if test -z "$root"
+        echo "review: not inside a jj repo: $path" >&2
+        popd >/dev/null
+        return 1
+    end
+    cd "$root"
+    __review_run
+    set -l code $status
+    popd >/dev/null
     return $code
 end

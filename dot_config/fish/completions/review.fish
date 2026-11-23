@@ -1,4 +1,4 @@
-# review [-p | -r] [TARGET] | review -w NAME
+# review [-p | -r] [TARGET] | review PATH | review -w NAME|PATH
 #
 # TARGET is a jj revset (passed to nvim's `:Difft`) or a PR. The diff view
 # needs a jj repo, so no revset is offered elsewhere.
@@ -45,6 +45,19 @@ function __review_range_targets
     end
 end
 
+# Directories, offered only once the word looks like a path: a bare word is a
+# revset, so listing the cwd would bury the revsets.
+function __review_dirs
+    set -l token (commandline -ct)
+    string match -qr '/|^[.~]' -- $token; or return
+    __fish_complete_directories $token
+end
+
+function __review_workspaces_or_dirs
+    __review_workspaces
+    __review_dirs
+end
+
 # What the next positional word can be, from the words typed so far:
 # `pr`, `rev`, `any`, or nothing once the one TARGET is given (or -w/-h used).
 function __review_slot
@@ -68,6 +81,7 @@ complete -c review -f
 complete -c review -s h -l help -d 'Show help'
 complete -c review -s p -l pr -n 'not __fish_seen_argument -s r -l revision -s w -l workspace' -d 'Read TARGET as a PR; alone, list open PRs'
 complete -c review -s r -l revision -n 'not __fish_seen_argument -s p -l pr -s w -l workspace' -d 'Read TARGET as a revset'
-complete -c review -s w -l workspace -x -n 'not __fish_seen_argument -s p -l pr -s r -l revision' -a '(__review_workspaces)' -d "Review a workspace's arm"
+complete -c review -s w -l workspace -x -n 'not __fish_seen_argument -s p -l pr -s r -l revision' -a '(__review_workspaces_or_dirs)' -d "Review a workspace's arm (name or path)"
 complete -c review -n 'contains -- (__review_slot) any rev' -a '(__review_range_targets)'
 complete -c review -n 'contains -- (__review_slot) any pr' -a '(__review_pr_numbers)'
+complete -c review -n 'contains -- (__review_slot) any' -a '(__review_dirs)'

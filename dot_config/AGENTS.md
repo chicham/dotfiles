@@ -122,7 +122,7 @@ All modes:
 
 ## Local review (maker mode)
 The user reviews in Neovim. Never drive their editor. Load `/local-review` for the full contract.
-1. Before the first edit, give the workspace root (or `review pr <n>` for a PR). Do not block on it.
+1. Before the first edit, give the workspace root, which `review <root>` opens (or `review pr <n>` for a PR). Do not block on it.
 2. After each commit, give one line on which commit holds what. Watch `.review.org` with the background
    watcher of `/local-review` (never on a timer), or read the PR comments.
 3. Handle each comment by its type as `/local-review` describes. Only the user closes a comment.
