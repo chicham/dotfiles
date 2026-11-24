@@ -129,6 +129,28 @@ function __review_pr_target --argument-names pr
     printf '%s\t%s\t%s\n' $number $head "$base@$remote..$head"
 end
 
+# Prints the root of the one workspace whose arm (`main..<name>@`) holds every
+# commit of REVSET, so the review runs there and `.review.org` lands beside the
+# commits. Prints nothing (stay in the cwd) when the cwd's own workspace owns
+# them, when no workspace does, or when several do.
+function __review_owner --argument-names revset
+    set -l cur (command jj workspace list --ignore-working-copy -T 'if(target.current_working_copy(), name ++ "\n")' 2>/dev/null | string trim)
+    set -l hits
+    for name in (command jj workspace list --ignore-working-copy -T 'name ++ "\n"' 2>/dev/null)
+        __review_has "($revset)"; or return 0
+        # Empty difference = every commit of REVSET is in this arm.
+        set -l rest (command jj log --ignore-working-copy --no-graph -r "($revset) ~ (main..$name@)" -T 'commit_id ++ "\n"' 2>/dev/null)
+        or continue
+        test (count $rest) -eq 0; and set -a hits $name
+    end
+    contains -- $cur $hits; and return 0
+    if test (count $hits) -eq 1
+        command jj workspace root --ignore-working-copy --name $hits[1] 2>/dev/null
+    else if test (count $hits) -gt 1
+        echo "review: revset is in several workspaces ($hits); staying here. Use -w NAME." >&2
+    end
+end
+
 function __review_run --description "Review a jj revset, a GitHub PR or a workspace's arm in nvim"
     # `pr N` predates the flags; kept so existing muscle memory and docs work.
     if test "$argv[1]" = pr
@@ -208,6 +230,9 @@ function __review_run --description "Review a jj revset, a GitHub PR or a worksp
         set envs REVIEW_PR=$pr[1] "REVIEW_NOTE=$note"
     else if test -n "$target"
         set revset $target
+        # Start in the workspace that owns the commits, else .review.org would
+        # land in whichever directory the command was typed in.
+        set dir (__review_owner $revset)
     end
 
     if test -n "$dir"
