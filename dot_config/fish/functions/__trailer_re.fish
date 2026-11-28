@@ -8,7 +8,7 @@ function __trailer_re --description 'Print the regex of one commit-footer traile
     # The keyword is case-insensitive and the line may be indented or end in blanks; any
     # other trailing text disqualifies it, as it does for orgtool.
     # The same regex is spelled in `no_issue()` and the `issues` alias of
-    # ~/.config/jj/config.toml: tests/jj-megamerge/trailers.bats holds all consumers to one table.
+    # ~/.config/jj/config.toml: keep all consumers in step.
     #   (no flag)  the line body, to be wrapped in ^ and $
     #   --refs     also accept `Refs` as a keyword (PR gates only: orgtool does not close on it)
     #   --shared   a revset regex matching a trailer line that shares its paragraph with

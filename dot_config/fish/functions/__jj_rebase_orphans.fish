@@ -16,10 +16,10 @@ function __jj_rebase_orphans --description 'Rebase every stale arm no workspace 
         # Pin this rebase's own operation: a peer may write before the revert, and a bare
         # `jj op revert` would revert whatever operation is newest, possibly theirs.
         set -l op (jj $argv --ignore-working-copy op log -n 1 --no-graph -T 'id ++ " " ++ attributes')
-        if test -n "$(jj $argv --ignore-working-copy log --no-graph -r "($root:: ~ present(wip)::) & conflicts()" -T commit_id)"
+        if test -n "$(jj $argv --ignore-working-copy log --no-graph -r "($root:: ~ wip_area()) & conflicts()" -T commit_id)"
             # mergiraf first, all or nothing (--strict applies nothing unless every conflict
             # goes), so the rebase revert below still restores the arm exactly.
-            if automerge $argv --strict -- "$root:: ~ present(wip)::"
+            if automerge $argv --strict -- "$root:: ~ wip_area()"
                 set -a moved "$name (conflicts resolved by mergiraf: review it)"
                 continue
             end

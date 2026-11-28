@@ -94,9 +94,11 @@ Every task runs in one mode. Ask if it is ambiguous.
   Python tests use `absltest`/`parameterized` plus `hypothesis` `@given`. Shell tests use `bats`.
 - **review**: inspect for security, performance, structure, correctness and readability. Propose fixes, and do not edit.
 - **maker** (delegated): peer steps, then implement in your own workspace. Point the user
-  at the review surface before the first edit. Finish with tests green.
+  at the review surface before the first edit. Finish with `prek` passing.
 
 All modes:
+- **Tests run only when the user asks**: suites are too long. `prek` is the only check to run unasked.
+  Never ask a subagent to run tests, whole or in slices. Otherwise report them as "not run".
 - Read real APIs in `~/.context/` (vendored sources) instead of recalling them.
 - Write "why" comments only. Flag regressions and migrations before coding.
 - Docstrings state the current contract: inputs, outputs, invariants, side effects and failures.
@@ -137,4 +139,4 @@ Each item has one home. Never copy it into a second one; link instead.
 - **Closing an issue whose fix trains or evaluates a model:** before the issue closes, post an issue
   comment with the TensorBoard log path or the W&B run URL for each run that validates the fix.
   Give a link only, never metric values; the numbers stay in the metrics store. Since `Closes: #N`
-  closes the issue when the commit lands, the comment is a landing gate, like green tests.
+  closes the issue when the commit lands, the comment is a landing gate, like a drained review.

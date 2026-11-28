@@ -137,8 +137,12 @@ function __jj_mm_check
         __jj_mm_block "$root is the repo root, a read-only reference checkout. Work in your own workspace:
   jj -R $root workspace add $root/.workspaces/<name> -r main
 Only these run at the root, because they touch no working copy: rebase/abandon of orphan arms,
-bookmark create/set/delete (not main, wip), workspace forget of an idle workspace."
+bookmark create/set/delete (not main, wip or a deploy bookmark), workspace forget of an idle workspace."
         return 1
+    end
+
+    if contains -- $sub new edit
+        __jj_mm_not_wip $repo $sub $args[2..-1]; or return 1
     end
 
     switch $sub
@@ -166,34 +170,88 @@ bookmark create/set/delete (not main, wip), workspace forget of an idle workspac
             set -q revs[1]; or set revs @
             set -l rules mm_on_wip mm_merges mm_stale mm_conflicts mm_stacked_on mm_forked
             # describe-then-new is the everyday loop, so describe carries the arm rules that `new`
-            # does not. mm_dangling stays commit-only: another arm missing from wip is not this
-            # arm's fault, and blocking the first describe on it would stall every workspace.
+            # does not. An arm outside the deployed set, or one that grew since the deploy, is
+            # not a rule here: the push gate (mm_deploy_gate) and `jj deploy` check the set.
             if contains -- $sub describe desc
                 set rules mm_not_mine $rules
-            else
-                set -a rules mm_dangling
             end
             __jj_mm_rules $repo $revs[1] $rules
+        case absorb rebase abandon squash edit split restore metaedit parallelize diffedit fix resolve sign unsign simplify-parents converge run
+            __jj_mm_own_only $repo $args
+        case file
+            test "$args[2]" = chmod; or return 0
+            __jj_mm_own_only $repo chmod $args[3..-1]
+        case arrange
+            __jj_mm_block "arrange is an interactive editor over the whole graph; use rebase/squash/split on my own arm"
+            return 1
         case git
             test "$args[2]" = push; or return 0
-            if not contains -- -b $args; and not contains -- --bookmark $args
+            set -l names
+            set -l remotes
+            set -l rest $args[3..-1]
+            while set -q rest[1]
+                switch $rest[1]
+                    case -b --bookmark
+                        set -a names $rest[2]
+                        set -e rest[1..2]
+                    case '--bookmark=*' '-b*'
+                        set -a names (string replace -r -- '^(--bookmark=|-b=?)' '' $rest[1])
+                        set -e rest[1]
+                    case --remote
+                        set -a remotes $rest[2]
+                        set -e rest[1..2]
+                    case '--remote=*'
+                        set -a remotes (string replace -- '--remote=' '' $rest[1])
+                        set -e rest[1]
+                    case --all --tracked --deleted '--revisions*' '--change*' '--named*' '-r*' '-c*'
+                        __jj_mm_block "push named bookmarks only, not $rest[1]: it can carry wip or a deploy bookmark"
+                        return 1
+                    case '*'
+                        set -e rest[1]
+                end
+            end
+            if not set -q names[1]
                 __jj_mm_block "push named bookmarks only: jj -R <ws> git push -b NAME"
                 return 1
             end
-            if contains -- wip $args
-                # Only wip reaches the deploy remote: a push that leaves an arm out never runs it.
-                set -l hits (__jj_mm_revs $repo "$__jj_mm_wip_gate")
-                or begin
-                    __jj_mm_block "could not evaluate the wip gate:" $hits
+            set -l deploy_names (__jj_mm_deploy_names $repo)
+            or begin
+                __jj_mm_block "could not list the git remotes:" $deploy_names
+                return 1
+            end
+            for n in $names
+                if string match -qr -- '[*?\[\]:|&~() ]' $n
+                    __jj_mm_block "push bookmarks by exact name, not a pattern: $n"
                     return 1
                 end
-                if set -q hits[1]
-                    __jj_mm_block "wip does not hold every arm (or holds a divergent copy); the deploy remote would run without:" \
-                        (string replace -r '^' '    ' -- $hits) "  fix: jj -R $repo deploy (it rebuilds wip from every arm tip, then pushes)"
+                if test "$n" = wip
+                    __jj_mm_block "wip is local and never pushed. jj -R $repo deploy ships it as the bookmark named like the remote"
+                    return 1
+                end
+                contains -- $n $deploy_names; or continue
+                if test (count $remotes) -ne 1; or test "$remotes[1]" != "$n"
+                    __jj_mm_block "deploy bookmark $n goes to the remote $n only: --remote $n"
+                    return 1
+                end
+                # A push that leaves an arm out never runs it. The unions of the gate misbehave
+                # with a remote bookmark (see config.toml), so each is its own query.
+                set -l bad
+                for q in "$__jj_mm_wip_gate" "mm_deploy_unpushed(\"$n\")" \
+                    "present(wip) ~ bookmarks(exact:\"$n\")" "bookmarks(exact:\"$n\") ~ present(wip)"
+                    set -l hits (__jj_mm_revs $repo "$q")
+                    or begin
+                        __jj_mm_block "could not evaluate the deploy gate:" $hits
+                        return 1
+                    end
+                    set -a bad $hits
+                end
+                if set -q bad[1]
+                    __jj_mm_block "$n is not what the remote $n must run (not on wip, an included arm grew since the deploy, wip differs from the copy the remote holds, or the set holds a conflict, a divergent copy, a stale parent or undescribed work):" \
+                        (string replace -r '^' '    ' -- $bad) "  fix: jj -R $repo deploy --remote $n (it rebuilds wip from what $n holds plus your arm, then pushes; it refuses rather than lose an arm)"
                     return 1
                 end
             end
-            contains -- main $args; or return 0
+            contains -- main $names; or return 0
             set -l hits (__jj_mm_revs $repo 'mm_unpushed_forks()')
             or begin
                 __jj_mm_block "could not evaluate mm_unpushed_forks():" $hits
@@ -257,7 +315,7 @@ function __jj_mm_root_ok --argument-names repo
             # The named revisions must be orphan arms. Rewriting one also rewrites its
             # descendants; wip and what sits above it carry no content of their own (the next
             # `jj deploy` rebuilds them), so only those descendants are exempt.
-            set -l hits (__jj_mm_revs $repo "(($union) ~ orphan_arms()) | (($union):: ~ orphan_arms() ~ present(wip)::)")
+            set -l hits (__jj_mm_revs $repo "(($union) ~ orphan_arms()) | (($union):: ~ orphan_arms() ~ wip_area())")
             or begin
                 __jj_mm_block "could not evaluate orphan_arms():" $hits
                 return 2
@@ -287,9 +345,14 @@ function __jj_mm_root_ok --argument-names repo
                 __jj_mm_block "name the bookmark"
                 return 2
             end
+            set -l deploy_names (__jj_mm_deploy_names $repo)
+            or begin
+                __jj_mm_block "could not list the git remotes:" $deploy_names
+                return 2
+            end
             for n in $names
-                if contains -- $n main wip; or string match -qr -- '[*:?\[]' $n
-                    __jj_mm_block "at the root, bookmarks other than main and wip, by exact name: $n"
+                if contains -- $n main wip $deploy_names; or string match -qr -- '[*:?\[]' $n
+                    __jj_mm_block "at the root, bookmarks other than main, wip and the deploy bookmarks, by exact name: $n"
                     return 2
                 end
             end
@@ -318,16 +381,25 @@ function __jj_mm_root_ok --argument-names repo
     return 1
 end
 
-# What a wip push must not leave out: an arm tip outside wip, a wip failing its deploy gate,
-# undescribed work, a divergent copy.
-set -g __jj_mm_wip_gate '(arm_tips() ~ ::present(wip)) | mm_wip_violations() | left_out() | (divergent() & mutable())'
+function __jj_mm_deploy_names --argument-names repo --description 'Deploy bookmark names: every git remote but origin'
+    set -l listed (jj -R $repo --ignore-working-copy --no-pager --color never git remote list 2>&1)
+    or begin
+        printf '%s\n' $listed
+        return 1
+    end
+    string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|git)?$'
+    return 0
+end
+
+# What a deploy push must not ship: the deployed set (the chains wip holds) is behind its arms,
+# conflicted, divergent, has a stale parent or undescribed work on it. Arms outside the set
+# are not deployed, so they are not checked.
+set -g __jj_mm_wip_gate 'mm_deploy_gate(wip)'
 
 function __jj_mm_rules --argument-names repo rev
     set -l failed
     for rule in $argv[3..-1]
         set -l expr "$rule($rev)"
-        # Arm tips outside wip, other than the arm being extended: work the deploy remote would never run.
-        test $rule = mm_dangling; and set expr "(arm_tips() ~ ::present(wip)) ~ ::($rev) ~ (($rev) ~ ::main)::"
         # My own arm tip sits above my mid-arm commits; only tips outside ::@ are other arms.
         # Left out of the alias: deploy evaluates it with no meaningful @.
         test $rule = mm_stacked_on; and set expr "mm_stacked_on($rev) ~ ::@"
@@ -346,8 +418,8 @@ end
 function __jj_mm_explain --argument-names rule repo
     switch $rule
         case mm_on_wip
-            echo "on or above wip. Only a scratch `jj new wip` may sit there, uncommitted; move its edit into the arms
-  (jj -R $repo absorb --into 'chain(<my tip>) | orphan_arms()', or squash --into <tip>), then jj -R $repo new <my tip>.
+            echo "on or above wip. Nothing sits there: wip is rebuilt by every deploy. Move any edit into my arm
+  (jj -R $repo squash --into <my tip>), then jj -R $repo new <my tip>.
   New arms start from main: jj -R $repo new main"
         case mm_merges
             echo "a merge inside the arm. An arm is one linear chain off main."
@@ -361,8 +433,136 @@ function __jj_mm_explain --argument-names rule repo
             echo "the arm shares commits with another arm that is not its base. A deliberate stack sits on the other arm's TIP (jj new <tip>)."
         case mm_not_mine
             echo "not a commit of my arm. Describe only your own commits: @ or chain(@)."
-        case mm_dangling
-            echo "other arms are not in wip, so the deploy remote never runs them. Merge every arm into wip first:
-  jj -R $repo deploy --no-push   (an arm it refuses is fixed in its own workspace: jj sync there)"
+    end
+end
+
+function __jj_mm_not_wip --argument-names repo sub
+    # `new`/`edit` whose revision resolves to wip put @ on or above wip. wip is rebuilt by every
+    # deploy, from any workspace, so such an @ goes stale each time and cannot absorb into peer
+    # arms (absorb/rebase/squash only rewrite my own arm). Read-only commands on wip are fine.
+    set -l rest $argv[3..-1]
+    set -l revs
+    while set -q rest[1]
+        switch $rest[1]
+            case -m --message
+                set -e rest[1..2]
+            case -r --revision -o --onto -d --destination
+                set -a revs $rest[2]
+                set -e rest[1..2]
+            case '-*'
+                set -e rest[1]
+            case '*'
+                set -a revs $rest[1]
+                set -e rest[1]
+        end
+    end
+    set -q revs[1]; or return 0
+    # A revset jj rejects makes the command itself fail, so an evaluation error is no block.
+    set -l hits (__jj_mm_revs $repo "(("(string join ') | (' -- $revs)")) & wip_area()"); or return 0
+    set -q hits[1]; or return 0
+    __jj_mm_block "jj $sub $revs puts @ on wip. Scratch work on wip goes stale on every deploy (any peer's rebuilds wip), and it can no longer be absorbed into peer arms: absorb, rebase and squash only rewrite my own arm." \
+        "  fix: to resolve a conflict with another arm, rebase my own arm onto that arm's tip in my workspace:" \
+        "    jj -R $repo rebase -s 'roots(chain(@))' -o <other arm tip>, resolve, then commit." \
+        "  read-only is fine: jj -R $repo log -r wip, jj -R $repo diff -r wip"
+    return 1
+end
+
+function __jj_mm_own_only --argument-names repo
+    # absorb/rebase/abandon/squash, and edit/split/restore/metaedit/parallelize/diffedit/fix/
+    # resolve/sign/unsign/simplify-parents/converge/run/file chmod (the other subcommands of
+    # `jj help` that change an existing commit; duplicate and revert only add commits), rewrite
+    # the commits they touch and every descendant. Only the
+    # workspace that owns an arm may do that: a peer's workspace would go stale under it and its
+    # arm would change without its owner knowing. Allowed targets: my arm (chain(@)), orphan arms
+    # (nobody to go stale) and wip with what sits above it (deploy rebuilds those).
+    # Same contract as __jj_mm_root_ok: 0 allowed, 1 blocked (already explained).
+    set -l sub $argv[2]
+    set -l rest $argv[3..-1]
+    set -l from
+    set -l into
+    set -l revs
+    while set -q rest[1]
+        set -l a $rest[1]
+        set -l val
+        # --opt=value and -tVALUE carry their value; --opt VALUE takes the next word.
+        if string match -qr -- '^--[a-z-]+=' $a
+            set val (string replace -r '^[^=]*=' '' -- $a)
+            set a (string replace -r '=.*' '' -- $a)
+            set -e rest[1]
+        else if string match -qr -- '^-[fstrbdoRcj].' $a
+            set val (string sub -s 3 -- $a)
+            set a (string sub -l 2 -- $a)
+            set -e rest[1]
+        else if contains -- $a -f --from -t --into --to -s --source -r --revision --revisions -b --branch -m --message -o --onto -d --destination -c --changes-in -j --jobs --author --author-timestamp
+            set val $rest[2]
+            set -e rest[1..2]
+        else
+            set -e rest[1]
+            # abandon, edit, metaedit and parallelize take their revisions positionally; for the
+            # others a bare word is a fileset (or the command `run` executes).
+            if contains -- $sub abandon edit metaedit parallelize; and not string match -q -- '-*' $a
+                set -a revs $a
+            end
+            continue
+        end
+        switch $a
+            case -f --from
+                set -a from $val
+            case -t --into --to
+                set -a into $val
+            case -s --source -r --revision --revisions -c --changes-in
+                set -a revs $val
+            case -b --branch
+                set -a revs "(main..$val)::"
+        end
+    end
+    # What each command rewrites, by its default source: absorb and squash take @ (squash
+    # folds it into @-), rebase takes the branch @, abandon takes @.
+    set -l union
+    switch $sub
+        case absorb
+            set -q from[1]; or set from @
+            # Only the ancestors of the source that --into names (default: every mutable one).
+            set -q into[1]; or set into 'mutable()'
+            set union "(("(string join ' | ' -- $into)") & ::("(string join ' | ' -- $from)") & mutable()) | ("(string join ' | ' -- $from)")"
+        case squash
+            if set -q revs[1]
+                set union "(("(string join ' | ' -- $revs)") | ("(string join ' | ' -- $revs)")-) & mutable()"
+            else
+                set -q from[1]; or set from @
+                set -q into[1]; or set into "("(string join ' | ' -- $from)")-"
+                set union "(("(string join ' | ' -- $from)") | ("(string join ' | ' -- $into)")) & mutable()"
+            end
+        case rebase
+            set -q revs[1]; or set revs '(main..@)::'
+            # -s/-r name roots; their descendants move too (-b already carries its own ::).
+            set union "("(string join ' | ' -- $revs)")"
+        case abandon
+            set -q revs[1]; or set revs @
+            set union "("(string join ' | ' -- $revs)")"
+        case '*'
+            # restore and diffedit rewrite their --into/--to side; the other commands their revisions.
+            set -a revs $into
+            # Without a revision these default to my @, except the ones whose own default revset
+            # reaches every mutable commit through wip.
+            if not set -q revs[1]
+                set revs @
+                contains -- $sub sign unsign simplify-parents converge run; and set revs 'mutable()'
+            end
+            set union "("(string join ' | ' -- $revs)")"
+    end
+    # On a scratch above wip I have no arm of my own: everything below wip is a peer's.
+    set -l mine 'chain(@)'
+    set -l above (__jj_mm_revs $repo '@ & wip_area()')
+    set -q above[1]; and set mine 'none()'
+    set -l hits (__jj_mm_revs $repo "(($union)::) ~ ($mine) ~ orphan_arms() ~ wip_area()")
+    or begin
+        __jj_mm_block "could not evaluate the revisions $sub rewrites; pass literal revsets:" $hits
+        return 1
+    end
+    if set -q hits[1]
+        __jj_mm_block "$sub would rewrite commits that are not in my arm (only the owning workspace rewrites an arm; orphan arms are free):" \
+            (string replace -r '^' '    ' -- $hits) "  fix: run it in the workspace that owns the arm, or ask that workspace's agent"
+        return 1
     end
 end

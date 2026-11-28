@@ -52,7 +52,7 @@ function __automerge_in --description 'Body of automerge, run from the workspace
     set -l rev $argv[1]
     set -l repo_args $argv[2..]
     set -l line 'change_id.short() ++ " " ++ description.first_line() ++ "\n"'
-    set -l scope "(($rev) & mutable()) ~ ::main ~ present(wip):: ~ ::(working_copies() ~ @ ~ present(wip)::)"
+    set -l scope "(($rev) & mutable()) ~ ::main ~ wip_area() ~ ::(working_copies() ~ @ ~ wip_area())"
 
     # The one snapshotting read: every later step works on unintegrated operations, which
     # would otherwise lose edits in @ that no jj command has recorded yet.

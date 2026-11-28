@@ -2,7 +2,8 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     # Single source of truth for the land logic; the jj `land` alias delegates here
     # (see ~/.config/jj/config.toml) so `jj land [-b <bookmark>] [<rev>]` and `land ...` are
     # equivalent. The destination is main unless -b/--bookmark names `landing`; every other
-    # name (main and wip included) is refused.
+    # name (main, wip and the deploy bookmarks, named like
+    # the git remotes other than origin, included) is refused.
     # Lands `tip(<rev>)`, rev defaulting to @: everything in `<dest>..tip` goes onto the
     # destination. For main, the arms no workspace sits on then follow main, and the
     # `Closes: org:<UUID>` trailers close their org tasks. Another bookmark has none of that:
@@ -18,6 +19,15 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
 
     set -l bm main
     set -q _flag_bookmark; and set bm $_flag_bookmark
+    set -l repo_args
+    test -n "$JJ_WORKSPACE_ROOT"; and set repo_args -R "$JJ_WORKSPACE_ROOT"
+    if test "$bm" != main
+        set -l listed (jj $repo_args git remote list); or return
+        if contains -- $bm (string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|git)?$')
+            echo "land: -b $bm is refused: only jj deploy moves a deploy bookmark" >&2
+            return 1
+        end
+    end
     # Only `landing` (the landing() revset) may be advanced besides main: any other
     # bookmark would become an orphan arm and be rebased by every later land/sync/pull,
     # and advancing wip would move the deploy merge.
@@ -42,8 +52,6 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     end
     set -l rev @
     test -n "$argv[1]"; and set rev $argv[1]
-    set -l repo_args
-    test -n "$JJ_WORKSPACE_ROOT"; and set repo_args -R "$JJ_WORKSPACE_ROOT"
     set -l line 'change_id.short() ++ " " ++ description.first_line() ++ "\n"'
 
     # `dest` is the revset of the destination; for main it is the bare alias-compatible name.
@@ -69,7 +77,7 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     # A peer's working copy on one of these commits means they belong to its arm too
     # (I stacked on it): landing them is the owner's call, and rebasing them stales it.
     # Working copies on or above wip (the legacy root) see every arm and are ignored.
-    set -l shared (jj $repo_args log --no-graph -r "$chain & ::(working_copies() ~ @ ~ present(wip)::)" -T $line)
+    set -l shared (jj $repo_args log --no-graph -r "$chain & ::(working_copies() ~ @ ~ wip_area())" -T $line)
     if set -q shared[1]
         echo "land: these commits are under another workspace; land that arm first:" >&2
         printf '    %s\n' $shared >&2
