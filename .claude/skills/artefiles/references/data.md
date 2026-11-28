@@ -9,4 +9,6 @@
   `harlequin -a postgres "postgresql://user@host/db"` a Postgres database.
   `F1` shows the keys; `Ctrl+Enter` runs the query.
 - `uv tool upgrade harlequin` upgrades it between releases.
+- `view` (references/shell_tools.md) previews tables and SQLite files with
+  DuckDB; every apply installs the `excel` and `sqlite` extensions it needs.
 - Doctor: checks `duckdb` and `harlequin`.

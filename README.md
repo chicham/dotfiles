@@ -79,6 +79,8 @@ Every install gives you the **Fish** shell (suggestions as you type) with the **
 
 **Keys:** `Tab` opens an fzf picker over every completion; in it, `Tab` completes the next folder of the highlighted path, `Shift+Tab` goes back one. Paths with `**` work (`src/**/test_fo<Tab>`). After `cd`, the picker lists local folders, then the most used matches (zoxide). `Ctrl+R` searches [Atuin](https://atuin.sh/) history, synced across machines (`atuin` module). `review` opens a terminal UI to review a diff, a branch or a pull request (`review` module). `git diff` uses difftastic (`git_advanced` module).
 
+**Files:** `view <file>` (or `v`) shows a file with the viewer matching its extension ([mcat](https://github.com/Skardyy/mcat), [fx](https://fx.wtf), [DuckDB](https://duckdb.org), [hl](https://github.com/pamburus/hl), [lnav](https://lnav.org), [ouch](https://github.com/ouch-org/ouch), [hexyl](https://github.com/sharkdp/hexyl)) and falls back to `bat`. On macOS the viewers come with `shell_tools`; on Linux this module installs none of them, so a file whose viewer is missing opens in `bat`. Tables and SQLite files need DuckDB (`data` module). [Which file goes where](.claude/skills/artefiles/references/shell_tools.md).
+
 All modules (without a terminal, chezmoi's own prompt lists them):
 
 | Module | Description | Alternative to |

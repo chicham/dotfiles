@@ -37,6 +37,12 @@ packages:
           - 'ripgrep'
           - 'zoxide'
           - 'direnv'
+          - 'mcat'
+          - 'fx'
+          - 'ouch'
+          - 'hl'
+          - 'lnav'
+          - 'hexyl'
         casks: []
       cli_extras:
         brews:

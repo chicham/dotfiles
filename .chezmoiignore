@@ -57,6 +57,7 @@ Library/Application Support/Code/User/settings.json
 {{ end }}
 {{ if not (has "data" $modules) }}
 .chezmoiscripts/zzzzz_install-harlequin.sh
+.chezmoiscripts/install-duckdb-extensions.sh
 {{ end }}
 {{ if not (or (has "pre_commit" $modules) (has "prek" $modules)) }}
 .chezmoiscripts/zzzzz_install-git-hooks.sh
