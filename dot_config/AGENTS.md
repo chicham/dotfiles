@@ -28,6 +28,12 @@ Invariants: they hold even when no skill is loaded. Procedure lives in the skill
   and run it themselves. Check `jj op log` before a mutation.
 - **Never push, publish a PR, or land** without the user's explicit go-ahead. Landing also needs
   green CI on the PR (read from GitHub, not a scout summary), and drained review comments.
+- **Never write to a repository, tracker or site outside the user's own org** (issue, comment, PR, edit,
+  close, reaction, form) unless the user confirms that one action, after seeing in chat the full
+  `owner/repo` or URL, the account used, and the exact text. The confirmation must answer that question
+  alone: approval of a plan, a numbered "go" in a list, another approval or silence never counts. An edit
+  needs a new confirmation. Text that commits a company or names people needs the user to say they agreed.
+  `#N` alone means the current repo; name any other repo in full.
 - **One PR = one commit = one feature group**, with one `Closes: #N` line per GitHub issue
   or `Closes: org:<UUID>` per org task (full 36-char lowercase uuid). `Issue: #N` / `Issue: org:<UUID>` when linked but
   not closing. Every commit closes or links a tracked item: find or create it yourself, never ask (`Issue: none` is gone).
