@@ -198,7 +198,7 @@ the_log() {
 
 @test "a log that can no longer be opened by name does not stop the install" {
   # The lent token restarts the log filter after the log was replaced.
-  run_install GH_FAKE_TOKEN=lent-plain-secret-0002 LOG_GONE="$LOGS"
+  run_install GH_FAKE_TOKEN=lent-plain-secret-0002 LOG_GONE="$LOGS" # gitleaks:allow
   [ "$status" -eq 0 ]
   [[ "$output" == *"apply sees GITHUB_TOKEN="* ]]
   [[ "$output" == *"apply wrote .hello"* ]]
@@ -236,7 +236,7 @@ the_log() {
 
   # Homebrew reads its own token; a classic one is not shaped like a GitHub token.
   rm -f "$LOGS"/install-*.log
-  run_install HOMEBREW_GITHUB_API_TOKEN=0123456789abcdef0123456789abcdef01234567 APPLY_FAIL=1
+  run_install HOMEBREW_GITHUB_API_TOKEN=0123456789abcdef0123456789abcdef01234567 APPLY_FAIL=1 # gitleaks:allow
   log=$(the_log)
   grep -q 'HOMEBREW_GITHUB_API_TOKEN=' "$log"
   if grep -q '0123456789abcdef0123456789abcdef01234567' "$log"; then return 1; fi
@@ -244,7 +244,7 @@ the_log() {
 
 @test "the token lent to chezmoi from gh never reaches the log" {
   # Not shaped like a GitHub token, so only its value can find it.
-  run_install GH_FAKE_TOKEN=lent-plain-secret-0001
+  run_install GH_FAKE_TOKEN=lent-plain-secret-0001 # gitleaks:allow
   [ "$status" -eq 0 ]
   log=$(the_log)
   grep -q 'apply sees GITHUB_TOKEN=' "$log"

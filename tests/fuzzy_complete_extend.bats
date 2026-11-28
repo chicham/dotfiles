@@ -4,7 +4,7 @@
 
 setup() {
   load 'helpers/setup'
-  command -v fish >/dev/null || skip "fish is not installed"
+  command -v fish > /dev/null || skip "fish is not installed"
   FISH_DIR="$REPO_ROOT/dot_config/fish"
 }
 

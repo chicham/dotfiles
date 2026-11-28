@@ -132,20 +132,23 @@ vscode_script() {
   for real in env mktemp rm cat; do ln -sf "$(command -v "$real")" "$BIN/$real"; done
   for t in "$@"; do
     case "$t" in
-    sudo)
-      printf '#!/bin/sh\necho "sudo $*" >> "%s"\nif [ "$1" = -n ]; then [ -n "$SUDO_DENY" ] && exit 1; exit 0; fi\nexec "$@"\n' \
-        "$CALLS" > "$BIN/sudo" ;;
-    tee) printf '#!/bin/sh\necho "tee $*" >> "%s"\n/bin/cat >> "%s"\n' "$CALLS" "$CALLS" > "$BIN/tee" ;;
-    curl)
-      printf '#!/bin/sh\necho "curl $*" >> "%s"\n[ -n "$CURL_FAIL" ] && exit 22\nout=\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\nif [ -n "$out" ]; then echo KEY > "$out"; else echo KEY; fi\n' \
-        "$CALLS" > "$BIN/curl" ;;
-    gpg) printf '#!/bin/sh\necho "gpg $*" >> "%s"\n/bin/cat\n' "$CALLS" > "$BIN/gpg" ;;
-    apt-get)
-      printf '#!/bin/sh\necho "apt-get $*" >> "%s"\n[ -n "$APT_FAIL" ] && [ "$1" = "$APT_FAIL" ] && exit 100\nexit 0\n' \
-        "$CALLS" > "$BIN/apt-get" ;;
-    root) printf '#!/bin/sh\necho 0\n' > "$BIN/id" ;;
-    user) printf '#!/bin/sh\necho 1000\n' > "$BIN/id" ;;
-    *) printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$t" "$CALLS" > "$BIN/$t" ;;
+      sudo)
+        printf '#!/bin/sh\necho "sudo $*" >> "%s"\nif [ "$1" = -n ]; then [ -n "$SUDO_DENY" ] && exit 1; exit 0; fi\nexec "$@"\n' \
+          "$CALLS" > "$BIN/sudo"
+        ;;
+      tee) printf '#!/bin/sh\necho "tee $*" >> "%s"\n/bin/cat >> "%s"\n' "$CALLS" "$CALLS" > "$BIN/tee" ;;
+      curl)
+        printf '#!/bin/sh\necho "curl $*" >> "%s"\n[ -n "$CURL_FAIL" ] && exit 22\nout=\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\nif [ -n "$out" ]; then echo KEY > "$out"; else echo KEY; fi\n' \
+          "$CALLS" > "$BIN/curl"
+        ;;
+      gpg) printf '#!/bin/sh\necho "gpg $*" >> "%s"\n/bin/cat\n' "$CALLS" > "$BIN/gpg" ;;
+      apt-get)
+        printf '#!/bin/sh\necho "apt-get $*" >> "%s"\n[ -n "$APT_FAIL" ] && [ "$1" = "$APT_FAIL" ] && exit 100\nexit 0\n' \
+          "$CALLS" > "$BIN/apt-get"
+        ;;
+      root) printf '#!/bin/sh\necho 0\n' > "$BIN/id" ;;
+      user) printf '#!/bin/sh\necho 1000\n' > "$BIN/id" ;;
+      *) printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$t" "$CALLS" > "$BIN/$t" ;;
     esac
   done
   chmod +x "$BIN"/*

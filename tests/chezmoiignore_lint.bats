@@ -65,5 +65,8 @@ setup() {
   run chezmoi_managed "$H"
   [ "$status" -eq 0 ]
   stray=$(printf '%s\n' "$output" | grep -v '^\.' | cut -d/ -f1 | sort -u | grep -vx 'Library' || true)
-  [ -z "$stray" ] || { echo "installed outside the dot directories: $stray"; false; }
+  [ -z "$stray" ] || {
+    echo "installed outside the dot directories: $stray"
+    false
+  }
 }

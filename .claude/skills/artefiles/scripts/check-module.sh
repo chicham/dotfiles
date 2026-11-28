@@ -12,7 +12,10 @@ missing=0
 # shellcheck disable=SC2317,SC2329 # called through required/optional
 has() { grep -qE "$2" "$src/$1" 2> /dev/null; }
 required() {
-  if "$@"; then echo "  ✓ $label"; else echo "  ✗ $label"; missing=1; fi
+  if "$@"; then echo "  ✓ $label"; else
+    echo "  ✗ $label"
+    missing=1
+  fi
 }
 optional() {
   if "$@"; then echo "  ✓ $label"; else echo "  - $label"; fi

@@ -27,7 +27,10 @@ section() {
 @test "the core guide says what works natively, what fails and what replay covers" {
   body=$(section "Running bash snippets in Fish")
   for word in 'fish 4.9.2' '$(...)' '&&' '{ a; b }' 'if ...; then' 'for x in' 'VAR=$(cmd)' "replay 'export PATH" "replay 'if [ -f" "replay 'VERSION=" "replay 'eval" 'bash script.sh' 'shebang' 'Bash functions are not copied'; do
-    printf '%s\n' "$body" | grep -qF -- "$word" || { echo "missing: $word" >&2; return 1; }
+    printf '%s\n' "$body" | grep -qF -- "$word" || {
+      echo "missing: $word" >&2
+      return 1
+    }
   done
 }
 

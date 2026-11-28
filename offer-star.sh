@@ -23,7 +23,7 @@ command -v gh > /dev/null 2>&1 || exit 0
 if [ -n "${CI:-}" ] || [ -n "${CODESPACES:-}" ]; then
   exit 0
 fi
-if [ -z "${ARTEFILES_YES:-}" ] && ! ( : < "$tty_dev" ) 2> /dev/null; then
+if [ -z "${ARTEFILES_YES:-}" ] && ! (: < "$tty_dev") 2> /dev/null; then
   exit 0
 fi
 

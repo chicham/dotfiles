@@ -25,7 +25,10 @@ put() {
   for f in .config/direnv/direnvrc .config/fish/conf.d/direnv.fish .config/fish/functions/__cached_init.fish \
     .config/fish/theme_preference .cache/fish/init-direnv.fish .cache/fish/init-fzf.fish \
     .cache/fish/init-atuin.fish .cache/fish/init-atuin-completions.fish; do
-    [ ! -e "$H/$f" ] || { echo "still there: $f"; false; }
+    [ ! -e "$H/$f" ] || {
+      echo "still there: $f"
+      false
+    }
   done
 }
 
@@ -67,7 +70,10 @@ put() {
   retired=$(sed -n 's/^ *"\(\.[^"]*\)" ".*$/\1/p' "$REPO_ROOT/.chezmoiremove")
   [ -n "$retired" ]
   for t in $retired; do
-    ! printf '%s\n' "$managed" | grep -qx "$t" || { echo "managed and retired: $t"; false; }
+    ! printf '%s\n' "$managed" | grep -qx "$t" || {
+      echo "managed and retired: $t"
+      false
+    }
   done
 }
 

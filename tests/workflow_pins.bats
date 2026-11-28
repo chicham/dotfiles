@@ -14,7 +14,10 @@ pin() { sed -nE "s/^  $2: \"([^\"]+)\"$/\\1/p" "$1"; }
 
 @test "every uvx call takes its version from an env variable" {
   for f in "$RELEASE" "$PREVIEW"; do
-    if grep -nE 'uvx +"?[A-Za-z_-]+@[0-9]' "$f"; then echo "$f hardcodes a tool version in a command" >&2; return 1; fi
+    if grep -nE 'uvx +"?[A-Za-z_-]+@[0-9]' "$f"; then
+      echo "$f hardcodes a tool version in a command" >&2
+      return 1
+    fi
     grep -qE 'uvx +"[a-z-]+@\$\{[A-Z_]+\}"' "$f"
   done
 }

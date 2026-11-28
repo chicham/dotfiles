@@ -4,15 +4,14 @@
 # A stub `zoxide` prints $FAKE_ZOXIDE for any query, so each case pins the
 # database; completions/cd.fish's own zoxide rows must not leak through.
 
-
 setup() {
   load 'helpers/setup'
-  command -v fish >/dev/null || skip "fish is not installed"
+  command -v fish > /dev/null || skip "fish is not installed"
   FISH_DIR="$REPO_ROOT/dot_config/fish"
   bin=$(mktemp -d)
   root=$(mktemp -d)
   mkdir -p "$root/Work/x" "$root/Work/y" "$root/Wobble" "$root/a/leaf" "$root/a/b c"
-  printf '#!/bin/sh\nprintf "%%s" "$FAKE_ZOXIDE"\n' >"$bin/zoxide"
+  printf '#!/bin/sh\nprintf "%%s" "$FAKE_ZOXIDE"\n' > "$bin/zoxide"
   chmod +x "$bin/zoxide"
   export PATH="$bin:$PATH" FAKE_ZOXIDE=''
 }

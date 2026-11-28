@@ -45,7 +45,10 @@ rendered_email() {
 @test "a name that is not exactly two plain words gets no guess" {
   for name in "Jean Pierre Martin" "Madonna" "Hélène Dupont" "  " ""; do
     [ "$(rendered_email "" "$name")" = 'email = ""' ] \
-      || { echo "name '$name' was guessed: $(rendered_email "" "$name")" >&2; return 1; }
+      || {
+        echo "name '$name' was guessed: $(rendered_email "" "$name")" >&2
+        return 1
+      }
   done
 }
 

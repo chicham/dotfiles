@@ -33,13 +33,19 @@ each_named_cell() {
 
 @test "every annotation is valid JSON" {
   while IFS= read -r a; do
-    printf '%s' "$a" | jq -e 'type == "object"' > /dev/null || { echo "bad annotation: $a" >&2; return 1; }
+    printf '%s' "$a" | jq -e 'type == "object"' > /dev/null || {
+      echo "bad annotation: $a" >&2
+      return 1
+    }
   done < <(annotations)
 }
 
 @test "cell names are unique across README and CHEATSHEET" {
   dups=$(annotations | jq -r '.name // empty' | sort | uniq -d)
-  [ -z "$dups" ] || { echo "duplicate cell names: $dups" >&2; return 1; }
+  [ -z "$dups" ] || {
+    echo "duplicate cell names: $dups" >&2
+    return 1
+  }
 }
 
 @test "the manual steps are named cells" {
@@ -48,7 +54,10 @@ each_named_cell() {
     chezmoi-check chezmoi-edit chezmoi-update chezmoi-modules publish-changes \
     chezmoi-doctor chezmoi-add chezmoi-merge chezmoi-update-preview chezmoi-reset-file \
     chezmoi-list-managed chezmoi-destroy fish-default-macos fish-default-linux; do
-    printf '%s\n' "$names" | grep -qxF "$n" || { echo "missing cell: $n" >&2; return 1; }
+    printf '%s\n' "$names" | grep -qxF "$n" || {
+      echo "missing cell: $n" >&2
+      return 1
+    }
   done
 }
 
@@ -57,10 +66,17 @@ each_named_cell() {
 @test "every fenced block with a language is either a named cell or ignored" {
   for f in "${DOCS[@]}"; do
     bare=$(grep -nE '^[[:space:]]*```[A-Za-z0-9_+-]+[[:space:]]*$' "$f" || true)
-    [ -z "$bare" ] || { echo "unannotated blocks in $f:" >&2; echo "$bare" >&2; return 1; }
+    [ -z "$bare" ] || {
+      echo "unannotated blocks in $f:" >&2
+      echo "$bare" >&2
+      return 1
+    }
     unnamed=$(sed -nE 's/^[[:space:]]*```[A-Za-z0-9_+-]+ +(\{.*\})[[:space:]]*$/\1/p' "$f" \
       | jq -c 'select((.name | not) and .ignore != "true")')
-    [ -z "$unnamed" ] || { echo "block neither named nor ignored in $f: $unnamed" >&2; return 1; }
+    [ -z "$unnamed" ] || {
+      echo "block neither named nor ignored in $f: $unnamed" >&2
+      return 1
+    }
   done
 }
 
@@ -71,7 +87,10 @@ each_named_cell() {
   while IFS=$'\t' read -r name a; do
     if cell_body "$name" | grep -qE "$changes"; then
       [ "$(printf '%s' "$a" | jq -r '.excludeFromRunAll // empty')" = "true" ] \
-        || { echo "cell not excluded from run --all: $name" >&2; return 1; }
+        || {
+          echo "cell not excluded from run --all: $name" >&2
+          return 1
+        }
     fi
   done < <(each_named_cell)
 }
@@ -80,9 +99,15 @@ each_named_cell() {
   while IFS=$'\t' read -r name a; do
     [ "$(printf '%s' "$a" | jq -r '.excludeFromRunAll // empty')" = "true" ] && continue
     [ "$(printf '%s' "$a" | jq -r '.interactive // empty')" = "false" ] \
-      || { echo "cell run by --all is interactive: $name" >&2; return 1; }
+      || {
+        echo "cell run by --all is interactive: $name" >&2
+        return 1
+      }
     printf '%s' "$a" | jq -e '.tag // "" | split(",") | index("check")' > /dev/null \
-      || { echo "cell run by --all is not tagged check: $name" >&2; return 1; }
+      || {
+        echo "cell run by --all is not tagged check: $name" >&2
+        return 1
+      }
   done < <(each_named_cell)
 }
 
@@ -101,7 +126,10 @@ each_named_cell() {
 @test "named cells hold no placeholder: every value is a working default" {
   while IFS=$'\t' read -r name _; do
     bad=$(cell_body "$name" | grep -E '<[^>]+>' || true)
-    [ -z "$bad" ] || { echo "placeholder in $name: $bad" >&2; return 1; }
+    [ -z "$bad" ] || {
+      echo "placeholder in $name: $bad" >&2
+      return 1
+    }
   done < <(each_named_cell)
 }
 
@@ -119,7 +147,10 @@ each_named_cell() {
     printf '%s\n' "$body" | grep -qE '^chezmoi add ' || continue
     # shellcheck disable=SC2016 # matches a literal $HOME in the cell
     target=$(printf '%s\n' "$body" | sed -nE 's|^export FILE="\$HOME/(.*)"$|\1|p')
-    [ -n "$target" ] || { echo "no FILE default under \$HOME in $name" >&2; return 1; }
+    [ -n "$target" ] || {
+      echo "no FILE default under \$HOME in $name" >&2
+      return 1
+    }
     if printf '%s\n' "$managed" | grep -qxF "$H/$target"; then
       echo "$name defaults to a managed file: ~/$target" >&2
       return 1
@@ -143,7 +174,10 @@ runme_cells() {
   cells=$(runme_cells)
   # An ignored block is not listed; anything unnamed that is listed was missed.
   unnamed=$(printf '%s' "$cells" | jq -r '.[] | select(.named | not) | .name')
-  [ -z "$unnamed" ] || { echo "runme lists unnamed cells: $unnamed" >&2; return 1; }
+  [ -z "$unnamed" ] || {
+    echo "runme lists unnamed cells: $unnamed" >&2
+    return 1
+  }
   diff <(printf '%s' "$cells" | jq -r '.[].name' | sort) \
     <(annotations | jq -r '.name // empty' | sort)
   # excludeFromRunAll is the string "true", which runme must read as a boolean.

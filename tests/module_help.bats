@@ -27,7 +27,10 @@ stored_modules() { grep '^modules = ' "$H/.config/chezmoi/chezmoi.toml" | sed 's
   for m in $(prompt_module_names); do
     help=$(prompt_help "$m")
     [ -n "$help" ]
-    [ "${#help}" -le 110 ] || { echo "$m help is ${#help} chars" >&2; return 1; }
+    [ "${#help}" -le 110 ] || {
+      echo "$m help is ${#help} chars" >&2
+      return 1
+    }
   done
 }
 
@@ -47,8 +50,8 @@ stored_modules() { grep '^modules = ' "$H/.config/chezmoi/chezmoi.toml" | sed 's
   done < <(prompt_pairs)
   for m in $(prompt_module_names); do
     case " $marked " in
-    *" $m "*) ;;
-    *) if prompt_help "$m" | grep -qi 'alternative'; then return 1; fi ;;
+      *" $m "*) ;;
+      *) if prompt_help "$m" | grep -qi 'alternative'; then return 1; fi ;;
     esac
   done
 }
@@ -56,8 +59,14 @@ stored_modules() { grep '^modules = ' "$H/.config/chezmoi/chezmoi.toml" | sed 's
 @test "README module table repeats the template help and the alternative" {
   while read -r m; do
     row=$(grep -F "| \`$m\` |" "$REPO_ROOT/README.md")
-    [ -n "$row" ] || { echo "no README row for $m" >&2; return 1; }
-    printf '%s\n' "$row" | grep -qF "| $(prompt_help "$m") |" || { echo "README help drifted for $m" >&2; return 1; }
+    [ -n "$row" ] || {
+      echo "no README row for $m" >&2
+      return 1
+    }
+    printf '%s\n' "$row" | grep -qF "| $(prompt_help "$m") |" || {
+      echo "README help drifted for $m" >&2
+      return 1
+    }
     partner=$(prompt_pairs | awk -v m="$m" '$1==m{print $2} $2==m{print $1}')
     if [ -n "$partner" ]; then
       printf '%s\n' "$row" | grep -qF "| \`$partner\` |"

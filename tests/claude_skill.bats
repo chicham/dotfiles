@@ -24,7 +24,10 @@ setup() {
     # Files of a user's project, not of this repository.
     case "$p" in pyproject.toml | uv.lock | .pre-commit-config.yaml) continue ;; esac
     # A path is relative to the repository, or to the skill (references/...).
-    [ -e "$REPO_ROOT/${p#./}" ] || [ -e "$SKILL_DIR/$p" ] || { echo "missing: $p"; false; }
+    [ -e "$REPO_ROOT/${p#./}" ] || [ -e "$SKILL_DIR/$p" ] || {
+      echo "missing: $p"
+      false
+    }
   done
 }
 
@@ -32,9 +35,15 @@ setup() {
   [ -f "$SKILL_DIR/references/core.md" ]
   for m in $(prompt_module_names); do
     ref="$SKILL_DIR/references/$m.md"
-    [ -f "$ref" ] || { echo "no reference for $m" >&2; return 1; }
+    [ -f "$ref" ] || {
+      echo "no reference for $m" >&2
+      return 1
+    }
     for pkg in $(yq -r ".packages.darwin.modules.$m | ((.brews // []) + (.casks // []))[]" "$REPO_ROOT/.chezmoidata/packages.yaml"); do
-      grep -qiF "${pkg##*/}" "$ref" || { echo "$ref does not name $pkg" >&2; return 1; }
+      grep -qiF "${pkg##*/}" "$ref" || {
+        echo "$ref does not name $pkg" >&2
+        return 1
+      }
     done
   done
 }

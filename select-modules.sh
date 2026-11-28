@@ -27,14 +27,14 @@ here="$(cd -P -- "$(dirname -- "$0")" && pwd -P)"
 template="${here}/.chezmoi.toml.tmpl"
 tty_dev="${ARTEFILES_SELECT_TTY:-/dev/tty}"
 
-( : < "$tty_dev" ) 2> /dev/null || exit 2
+(: < "$tty_dev") 2> /dev/null || exit 2
 exec 3< "$tty_dev"
 
 # shellcheck disable=SC2016 # the patterns match literal `$choices` and `$pairs`
 choices=$(sed -nE 's/^# \[\[ \$choices = append \$choices "([^"]*)" \]\] #$/\1/p' "$template")
 # shellcheck disable=SC2016
-pairs=$(sed -nE 's/^# \[\[ \$pairs := list (.*) \]\] #$/\1/p' "$template" |
-  grep -oE '"[a-z_]+" "[a-z_]+"' | tr -d '"')
+pairs=$(sed -nE 's/^# \[\[ \$pairs := list (.*) \]\] #$/\1/p' "$template" \
+  | grep -oE '"[a-z_]+" "[a-z_]+"' | tr -d '"')
 # shellcheck disable=SC2016
 required=$(sed -nE 's/^# \[\[ \$required := "(.*)" \]\] #$/\1/p' "$template")
 # shellcheck disable=SC2016 # the pattern matches a literal `$defaults`

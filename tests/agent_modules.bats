@@ -82,8 +82,8 @@ agent_script() {
   for real in mktemp rm cat head; do ln -sf "$(command -v "$real")" "$BIN/$real"; done
   for t in "$@"; do
     case "$t" in
-    curl)
-      cat > "$BIN/curl" <<STUB
+      curl)
+        cat > "$BIN/curl" << STUB
 #!/bin/sh
 echo "curl \$*" >> "$CALLS"
 [ -n "\$CURL_FAIL" ] && exit 22
@@ -91,17 +91,17 @@ out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
 echo "echo installer" > "\$out"
 STUB
-      ;;
-    bash)
-      cat > "$BIN/bash" <<STUB
+        ;;
+      bash)
+        cat > "$BIN/bash" << STUB
 #!/bin/sh
 echo "bash \$*" >> "$CALLS"
 echo "stdin:\$(head -n 1)" >> "$CALLS"
 [ -s "\$1" ]
 STUB
-      ;;
-    fnm)
-      cat > "$BIN/fnm" <<STUB
+        ;;
+      fnm)
+        cat > "$BIN/fnm" << STUB
 #!/bin/sh
 echo "fnm \$*" >> "$CALLS"
 case "\$*" in
@@ -113,8 +113,8 @@ case "\$*" in
   [ -s "\$4" ] && [ -z "\$INSTALL_FAIL" ] ;;
 esac
 STUB
-      ;;
-    *) printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$t" "$CALLS" > "$BIN/$t" ;;
+        ;;
+      *) printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$t" "$CALLS" > "$BIN/$t" ;;
     esac
   done
   chmod +x "$BIN"/*
@@ -214,13 +214,22 @@ STUB
   for v in 22.18.0 22.9.0 21.99.0; do
     NODE_VERSION=$v agent_script "$PI_SCRIPT" fnm curl bash
     [ "$status" -eq 0 ]
-    [[ "$output" == *"22.19"* ]] || { echo "$v: no message" >&2; return 1; }
-    [ "$(grep -c ' bash ' "$CALLS")" -eq 0 ] || { echo "$v: installer ran" >&2; return 1; }
+    [[ "$output" == *"22.19"* ]] || {
+      echo "$v: no message" >&2
+      return 1
+    }
+    [ "$(grep -c ' bash ' "$CALLS")" -eq 0 ] || {
+      echo "$v: installer ran" >&2
+      return 1
+    }
   done
   for v in 22.19.0 22.20.1 23.0.0; do
     NODE_VERSION=$v agent_script "$PI_SCRIPT" fnm curl bash
     [ "$status" -eq 0 ]
-    [ "$(grep -c '^fnm exec --using=default bash ' "$CALLS")" -eq 1 ] || { echo "$v: installer not run" >&2; return 1; }
+    [ "$(grep -c '^fnm exec --using=default bash ' "$CALLS")" -eq 1 ] || {
+      echo "$v: installer not run" >&2
+      return 1
+    }
   done
 }
 

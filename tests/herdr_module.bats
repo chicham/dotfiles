@@ -24,10 +24,13 @@ REF=.claude/skills/artefiles/references/herdr.md
 # sentinel FILE — a line every render of FILE contains.
 sentinel() {
   case "$1" in
-  "$DARWIN_TMPL") echo 'brew bundle' ;;
-  "$DOCTOR") echo 'function dotfiles_doctor' ;;
-  "$GHOSTTY") echo 'theme = Catppuccin Mocha' ;;
-  *) echo "no sentinel for $1" >&2; return 1 ;;
+    "$DARWIN_TMPL") echo 'brew bundle' ;;
+    "$DOCTOR") echo 'function dotfiles_doctor' ;;
+    "$GHOSTTY") echo 'theme = Catppuccin Mocha' ;;
+    *)
+      echo "no sentinel for $1" >&2
+      return 1
+      ;;
   esac
 }
 
@@ -37,8 +40,14 @@ render() {
   want=$(sentinel "$2") || return 1
   H=$(mk_fake_home "$BATS_TEST_TMPDIR/$RANDOM")
   seed_chezmoi_config "$H" "{\"modules\":$1}"
-  out=$(chezmoi_render "$H" "$2") || { echo "render of $2 failed" >&2; return 1; }
-  grep -qF "$want" <<< "$out" || { echo "render of $2 lacks: $want" >&2; return 1; }
+  out=$(chezmoi_render "$H" "$2") || {
+    echo "render of $2 failed" >&2
+    return 1
+  }
+  grep -qF "$want" <<< "$out" || {
+    echo "render of $2 lacks: $want" >&2
+    return 1
+  }
   printf '%s\n' "$out"
 }
 
@@ -51,9 +60,15 @@ render_linux() {
   out=$(XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
     < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl")) \
-    || { echo "render of the externals failed" >&2; return 1; }
+    || {
+      echo "render of the externals failed" >&2
+      return 1
+    }
   # The same sentinel as tests/externals.bats: the Linux branch rendered.
-  grep -qF '[".local/bin/starship"]' <<< "$out" || { echo "externals lack starship" >&2; return 1; }
+  grep -qF '[".local/bin/starship"]' <<< "$out" || {
+    echo "externals lack starship" >&2
+    return 1
+  }
   printf '%s\n' "$out"
 }
 

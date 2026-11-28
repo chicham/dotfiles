@@ -5,20 +5,19 @@
 # lists directories then matching zoxide entries. A token whose last segment
 # holds a wildcard is left to fish's native Tab, which expands it in place.
 
-
 setup() {
   load 'helpers/setup'
-  command -v fish >/dev/null || skip "fish is not installed"
-  command -v fd >/dev/null || skip "fd is not installed"
+  command -v fish > /dev/null || skip "fish is not installed"
+  command -v fd > /dev/null || skip "fd is not installed"
   FISH_DIR="$REPO_ROOT/dot_config/fish"
   bin=$(mktemp -d)
   root=$(mktemp -d)
   mkdir -p "$root/a/b c/sub" "$root/a/sub" "$root/a/.hid/sub" "$root/a/ign/sub"
   touch "$root/a/b c/sub/file.py" "$root/a/b c/sub/other.py" "$root/a/sub/f2.py" \
     "$root/a/x.py" "$root/a/.hid/sub/h.py" "$root/a/ign/sub/i.py"
-  printf 'ign/\n' >"$root/a/.gitignore"
+  printf 'ign/\n' > "$root/a/.gitignore"
   # `zoxide query -l` prints $FAKE_ZOXIDE, so each case pins the database.
-  printf '#!/bin/sh\nprintf "%%s" "$FAKE_ZOXIDE"\n' >"$bin/zoxide"
+  printf '#!/bin/sh\nprintf "%%s" "$FAKE_ZOXIDE"\n' > "$bin/zoxide"
   chmod +x "$bin/zoxide"
   export PATH="$bin:$PATH" FAKE_ZOXIDE=''
 }

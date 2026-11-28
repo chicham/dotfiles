@@ -64,7 +64,10 @@ stub() {
   in_home sh "$S/diagnose.sh"
   [ "$status" -eq 0 ]
   for s in Tools Source GitHub "chezmoi doctor" Drift dotfiles_doctor "Install backups"; do
-    [[ "$output" == *"## $s"* ]] || { echo "missing section $s" >&2; return 1; }
+    [[ "$output" == *"## $s"* ]] || {
+      echo "missing section $s" >&2
+      return 1
+    }
   done
   [[ "$output" == *"gh: not logged in"* ]]
   [[ "$output" == *"--restore $H/.local/state/artefiles/backup-20261022-120000"* ]]
@@ -150,7 +153,10 @@ release_source() {
   seed_chezmoi_config "$H" '{"modules":[]}'
   for m in $(prompt_module_names); do
     in_home sh "$S/check-module.sh" "$m" "$REPO_ROOT"
-    [ "$status" -eq 0 ] || { echo "$output" >&2; return 1; }
+    [ "$status" -eq 0 ] || {
+      echo "$output" >&2
+      return 1
+    }
   done
   in_home sh "$S/check-module.sh" nosuchmodule "$REPO_ROOT"
   [ "$status" -eq 1 ]

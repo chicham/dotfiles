@@ -55,10 +55,22 @@ linux_render() {
     files+=("${f#"$REPO_ROOT"/}")
   done
   for f in "${files[@]}"; do
-    with=$(linux_render '["antigravity"]' "$f") || { echo "render failed: $f" >&2; return 1; }
-    without=$(linux_render '[]' "$f") || { echo "render failed: $f" >&2; return 1; }
-    [ -n "$without" ] || { echo "empty render: $f" >&2; return 1; }
-    [ "$with" = "$without" ] || { echo "antigravity changes the Linux render of $f" >&2; return 1; }
+    with=$(linux_render '["antigravity"]' "$f") || {
+      echo "render failed: $f" >&2
+      return 1
+    }
+    without=$(linux_render '[]' "$f") || {
+      echo "render failed: $f" >&2
+      return 1
+    }
+    [ -n "$without" ] || {
+      echo "empty render: $f" >&2
+      return 1
+    }
+    [ "$with" = "$without" ] || {
+      echo "antigravity changes the Linux render of $f" >&2
+      return 1
+    }
   done
   # The sentinel proves the externals rendered for Linux at all.
   linux_render '["antigravity"]' .chezmoiexternal.toml.tmpl | grep -qF '[".local/bin/starship"]'

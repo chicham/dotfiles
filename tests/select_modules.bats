@@ -20,17 +20,35 @@ submit_idx() { echo $(($(prompt_module_names | wc -l) + 1)); }
 DOWN=$'\033[B'
 UP=$'\033[A'
 # reset_keys starts from an empty selection (n clears the defaults); keep_defaults starts from the template's.
-reset_keys() { KEYS="n"; POS=1; }
-keep_defaults() { KEYS=""; POS=1; }
+reset_keys() {
+  KEYS="n"
+  POS=1
+}
+keep_defaults() {
+  KEYS=""
+  POS=1
+}
 # to ROW — move the pointer to ROW with arrow keys.
 to() {
-  while [ "$POS" -lt "$1" ]; do KEYS+="$DOWN"; POS=$((POS + 1)); done
-  while [ "$POS" -gt "$1" ]; do KEYS+="$UP"; POS=$((POS - 1)); done
+  while [ "$POS" -lt "$1" ]; do
+    KEYS+="$DOWN"
+    POS=$((POS + 1))
+  done
+  while [ "$POS" -gt "$1" ]; do
+    KEYS+="$UP"
+    POS=$((POS - 1))
+  done
 }
 # pick NAME — move to module NAME and toggle it with space.
-pick() { to "$(idx "$1")"; KEYS+=" "; }
+pick() {
+  to "$(idx "$1")"
+  KEYS+=" "
+}
 # submit — move to the Submit row and press Enter.
-submit() { to "$(submit_idx)"; KEYS+=$'\n'; }
+submit() {
+  to "$(submit_idx)"
+  KEYS+=$'\n'
+}
 # raw BYTES — append bytes as typed.
 raw() { KEYS+="$1"; }
 
@@ -47,102 +65,184 @@ run_keys() {
 }
 
 @test "the first screen has a legend, the pointer on the first row and every module with its help" {
-  keep_defaults; submit; raw $'y\n'; run_keys
+  keep_defaults
+  submit
+  raw $'y\n'
+  run_keys
   [[ "$ui" == *"[x] will be installed"* ]]
   [[ "$ui" == *"[ ] will not be installed"* ]]
   printf '%s\n' "$ui" | grep -qE "^> \[.\] $(prompt_module_names | head -1) "
   for m in $(prompt_module_names); do
-    printf '%s\n' "$ui" | grep -qE "^[> ] \[.\] ${m} " || { echo "no line for $m" >&2; return 1; }
-    [[ "$ui" == *"$(prompt_help "$m")"* ]] || { echo "help of $m missing" >&2; return 1; }
+    printf '%s\n' "$ui" | grep -qE "^[> ] \[.\] ${m} " || {
+      echo "no line for $m" >&2
+      return 1
+    }
+    [[ "$ui" == *"$(prompt_help "$m")"* ]] || {
+      echo "help of $m missing" >&2
+      return 1
+    }
   done
 }
 
 @test "space on a row selects it and the list shows [x]" {
-  reset_keys; pick editor; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick editor
+  submit
+  raw $'y\n'
+  run_keys
   [ "$status" -eq 0 ]
   printf '%s\n' "$ui" | grep -qE "^[> ] \[x\] editor "
   [ "$output" = '["editor"]' ]
 }
 
 @test "the down arrow moves the pointer" {
-  keep_defaults; raw "$DOWN"; raw "$DOWN"; raw q; run_keys
+  keep_defaults
+  raw "$DOWN"
+  raw "$DOWN"
+  raw q
+  run_keys
   third=$(prompt_module_names | sed -n 3p)
   printf '%s\n' "$ui" | grep -qE "^> \[.\] ${third} "
 }
 
 @test "k and j move like the arrows" {
-  reset_keys; raw j; raw j; raw k; POS=2; raw " "; submit; raw $'y\n'; run_keys
+  reset_keys
+  raw j
+  raw j
+  raw k
+  POS=2
+  raw " "
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = "[\"$(prompt_module_names | sed -n 2p)\"]" ]
 }
 
 @test "the up arrow wraps from the first row to Submit" {
-  reset_keys; raw "$UP"; raw q; run_keys
+  reset_keys
+  raw "$UP"
+  raw q
+  run_keys
   printf '%s\n' "$ui" | grep -qE "^> \[ Submit \]"
 }
 
 @test "the down arrow wraps from Submit to the first row" {
-  reset_keys; to "$(submit_idx)"; raw "$DOWN"; raw q; run_keys
+  reset_keys
+  to "$(submit_idx)"
+  raw "$DOWN"
+  raw q
+  run_keys
   # Only the last screen: the first one also points at the first row.
-  printf '%s\n' "$ui" | awk '/^Select the optional modules/ { s = "" } { s = s $0 "\n" } END { printf "%s", s }' |
-    grep -qE "^> \[.\] $(prompt_module_names | head -1) "
+  printf '%s\n' "$ui" | awk '/^Select the optional modules/ { s = "" } { s = s $0 "\n" } END { printf "%s", s }' \
+    | grep -qE "^> \[.\] $(prompt_module_names | head -1) "
 }
 
 @test "Enter on a module row toggles it" {
-  reset_keys; raw $'\n'; submit; raw $'y\n'; run_keys
+  reset_keys
+  raw $'\n'
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = "[\"$(prompt_module_names | head -1)\"]" ]
 }
 
 @test "the result lists the selection in the list's order, not the toggle order" {
-  reset_keys; pick atuin; pick editor; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick atuin
+  pick editor
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = '["editor","atuin"]' ]
 }
 
 @test "toggling a module twice deselects it" {
-  reset_keys; pick editor; raw ' '; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick editor
+  raw ' '
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = '[]' ]
 }
 
 @test "n clears the whole selection" {
-  reset_keys; pick editor; pick atuin; raw n; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick editor
+  pick atuin
+  raw n
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = '[]' ]
 }
 
 @test "choosing one module of an alternative pair deselects the other and says so" {
   while read -r a b; do
-    reset_keys; pick "$a"; pick "$b"; submit; raw $'y\n'; run_keys
-    [ "$output" = "[\"$b\"]" ] || { echo "pair $a/$b gave $output" >&2; return 1; }
+    reset_keys
+    pick "$a"
+    pick "$b"
+    submit
+    raw $'y\n'
+    run_keys
+    [ "$output" = "[\"$b\"]" ] || {
+      echo "pair $a/$b gave $output" >&2
+      return 1
+    }
     [[ "$ui" == *"$a was deselected: it is an alternative to $b"* ]]
   done < <(prompt_pairs)
 }
 
 @test "the summary lists what will be installed and n returns to the list" {
-  reset_keys; pick editor; submit; raw $'n\n'; POS=1; pick atuin; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick editor
+  submit
+  raw $'n\n'
+  POS=1
+  pick atuin
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = '["editor","atuin"]' ]
   [[ "$ui" == *"You will install: editor"* ]]
   [[ "$ui" == *"Install these modules? [Y/n]"* ]]
 }
 
 @test "an empty selection is confirmed as no optional modules" {
-  reset_keys; submit; raw $'y\n'; run_keys
+  reset_keys
+  submit
+  raw $'y\n'
+  run_keys
   [ "$output" = '[]' ]
   [[ "$ui" == *"no optional modules"* ]]
 }
 
 @test "unknown keys are ignored" {
-  reset_keys; raw z; raw $'\033[C'; pick editor; submit; raw $'y\n'; run_keys
+  reset_keys
+  raw z
+  raw $'\033[C'
+  pick editor
+  submit
+  raw $'y\n'
+  run_keys
   [ "$status" -eq 0 ]
   [ "$output" = '["editor"]' ]
 }
 
 @test "q cancels without a result" {
-  reset_keys; pick editor; raw q; run_keys
+  reset_keys
+  pick editor
+  raw q
+  run_keys
   [ "$status" -eq 1 ]
   [ -z "$output" ]
   [[ "$ui" == *"cancelled"* ]]
 }
 
 @test "running out of input cancels without a result" {
-  reset_keys; pick editor; run_keys
+  reset_keys
+  pick editor
+  run_keys
   [ "$status" -ne 0 ]
   [ -z "$output" ]
   [[ "$ui" == *"cancelled"* ]]
@@ -156,7 +256,10 @@ run_keys() {
 
 @test "module names and help texts live only in the template" {
   for m in $(prompt_module_names); do
-    if grep -nwF "$m" "$SCRIPT"; then echo "$m is hard-coded in select-modules.sh" >&2; return 1; fi
+    if grep -nwF "$m" "$SCRIPT"; then
+      echo "$m is hard-coded in select-modules.sh" >&2
+      return 1
+    fi
   done
 }
 
@@ -167,19 +270,28 @@ run_keys() {
 }
 
 @test "a Submit row closes the list and has no checkbox" {
-  reset_keys; submit; raw $'y\n'; run_keys
+  reset_keys
+  submit
+  raw $'y\n'
+  run_keys
   last=$(printf '%s\n' "$ui" | grep -E '^[> ] \[ Submit \]' | head -1)
   [[ "$last" == *"Submit"* ]]
   [[ "$last" != *"[x]"* ]]
 }
 
 @test "the Submit row says the choices are validated once confirmed" {
-  reset_keys; pick atuin; submit; raw $'y\n'; run_keys
+  reset_keys
+  pick atuin
+  submit
+  raw $'y\n'
+  run_keys
   [[ "$ui" == *"Choices validated: atuin"* ]]
 }
 
 @test "the footer names the keys" {
-  reset_keys; raw q; run_keys
+  reset_keys
+  raw q
+  run_keys
   [[ "$ui" == *"up/down"* ]]
   [[ "$ui" == *"space toggles"* ]]
 }
@@ -193,27 +305,42 @@ defaults() {
 @test "the template lists the default modules and each one is offered" {
   [ "$(defaults | wc -l | tr -d ' ')" -gt 0 ]
   for m in $(defaults); do
-    prompt_module_names | grep -qx "$m" || { echo "$m is a default but not offered" >&2; return 1; }
+    prompt_module_names | grep -qx "$m" || {
+      echo "$m is a default but not offered" >&2
+      return 1
+    }
   done
 }
 
 @test "the first screen shows the default modules as [x] and the others as [ ]" {
-  keep_defaults; raw q; run_keys
+  keep_defaults
+  raw q
+  run_keys
   first=$(printf '%s\n' "$ui" | awk '/Select the optional modules/{n++} n==1')
   for m in $(prompt_module_names); do
     if defaults | grep -qx "$m"; then want='\[x\]'; else want='\[ \]'; fi
-    printf '%s\n' "$first" | grep -qE "^[> ] ${want} ${m} " || { echo "$m is not $want" >&2; return 1; }
+    printf '%s\n' "$first" | grep -qE "^[> ] ${want} ${m} " || {
+      echo "$m is not $want" >&2
+      return 1
+    }
   done
 }
 
 @test "confirming straight away installs exactly the default modules" {
-  keep_defaults; submit; raw $'y\n'; run_keys
+  keep_defaults
+  submit
+  raw $'y\n'
+  run_keys
   expected=$(for m in $(prompt_module_names); do if defaults | grep -qx "$m"; then printf '"%s",' "$m"; fi; done)
   [ "$output" = "[${expected%,}]" ]
 }
 
 @test "a default can be untoggled" {
-  keep_defaults; pick editor; submit; raw $'y\n'; run_keys
+  keep_defaults
+  pick editor
+  submit
+  raw $'y\n'
+  run_keys
   [[ "$output" != *'"editor"'* ]]
   [[ "$output" == *'"atuin"'* ]]
 }
@@ -231,7 +358,9 @@ defaults() {
 }
 
 @test "ARTEFILES_SELECTED replaces the default selection, and an empty value selects nothing" {
-  keep_defaults; submit; raw $'\n'
+  keep_defaults
+  submit
+  raw $'\n'
   printf '%s' "$KEYS" > "$ANSWERS"
   run sh -c "ARTEFILES_SELECTED=atuin,editor ARTEFILES_SELECT_TTY='$ANSWERS' sh '$SCRIPT' 2>/dev/null"
   [ "$status" -eq 0 ]

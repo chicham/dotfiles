@@ -53,7 +53,7 @@ node_ok() {
   minor=${version#*.}
   minor=${minor%%.*}
   case "$major.$minor" in
-  *[!0-9.]* | .* | *.) return 1 ;;
+    *[!0-9.]* | .* | *.) return 1 ;;
   esac
   [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 19 ]; }
 }

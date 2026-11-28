@@ -46,7 +46,10 @@ render_effective() {
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
     < "$REPO_ROOT/$PKG")
   for pkg in bat eza fzf dust rust tuicr; do
-    printf '%s\n' "$out" | grep -qx "brew \"$pkg\"" || { echo "missing brew $pkg" >&2; return 1; }
+    printf '%s\n' "$out" | grep -qx "brew \"$pkg\"" || {
+      echo "missing brew $pkg" >&2
+      return 1
+    }
   done
 }
 
@@ -56,7 +59,10 @@ render_effective() {
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
     < "$REPO_ROOT/$PKG")
   for pkg in bat eza dust rust tuicr; do
-    if printf '%s\n' "$out" | grep -qx "brew \"$pkg\""; then echo "unexpected brew $pkg" >&2; return 1; fi
+    if printf '%s\n' "$out" | grep -qx "brew \"$pkg\""; then
+      echo "unexpected brew $pkg" >&2
+      return 1
+    fi
   done
 }
 

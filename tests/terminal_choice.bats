@@ -92,9 +92,15 @@ ghostty_external() {
     XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
     < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl")) \
-    || { echo "render of the externals failed" >&2; return 1; }
+    || {
+      echo "render of the externals failed" >&2
+      return 1
+    }
   # The same sentinel as tests/externals.bats: the Linux branch rendered.
-  grep -qF '[".local/bin/starship"]' <<< "$out" || { echo "externals lack starship" >&2; return 1; }
+  grep -qF '[".local/bin/starship"]' <<< "$out" || {
+    echo "externals lack starship" >&2
+    return 1
+  }
   grep -cxF '[".local/bin/ghostty"]' <<< "$out" || true
 }
 

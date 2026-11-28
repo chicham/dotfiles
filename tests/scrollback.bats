@@ -37,7 +37,10 @@ EOF
 # the repository's functions, with only the given variables set.
 in_fish() {
   local vars=()
-  while [ "$1" != -- ]; do vars+=("$1"); shift; done
+  while [ "$1" != -- ]; do
+    vars+=("$1")
+    shift
+  done
   shift
   run env -i HOME="$BATS_TEST_TMPDIR" PATH="$BIN:/usr/bin:/bin" TMPDIR="$T" \
     EDITOR="$BIN/editor" LOG="$LOG" OUT="$OUT" "${vars[@]}" "$(command -v fish)" --no-config \

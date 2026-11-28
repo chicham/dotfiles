@@ -8,7 +8,10 @@ setup() {
 
 @test "CHANGELOG.md points at the releases page and holds no release of its own" {
   grep -qF 'https://github.com/artefactory/artefiles/releases' "$REPO_ROOT/CHANGELOG.md"
-  if grep -nE '^## ' "$REPO_ROOT/CHANGELOG.md"; then echo "a release section is back in CHANGELOG.md" >&2; return 1; fi
+  if grep -nE '^## ' "$REPO_ROOT/CHANGELOG.md"; then
+    echo "a release section is back in CHANGELOG.md" >&2
+    return 1
+  fi
 }
 
 @test "no pre-commit or pre-push hook depends on CHANGELOG.md" {

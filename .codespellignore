@@ -1,5 +1,7 @@
 # Words to ignore in codespell
 acn
+# Azure Kubernetes Service
+aks
 artefiles
 chezmoi
 direnv

@@ -44,8 +44,14 @@ open(port, "w").write(str(s.server_address[1]))
 s.serve_forever()
 ' "$hits" "$port" &
   server=$!
-  for _ in $(seq 50); do [ -s "$port" ] && break; sleep 0.2; done
-  [ -s "$port" ] || { echo "the stub server did not start" >&2; return 1; }
+  for _ in $(seq 50); do
+    [ -s "$port" ] && break
+    sleep 0.2
+  done
+  [ -s "$port" ] || {
+    echo "the stub server did not start" >&2
+    return 1
+  }
   # shellcheck disable=SC2086 # the flags are words
   url="http://127.0.0.1:$(cat "$port")/file"
   # Piped, as the install uses it: what reaches the pipe cannot be taken back.
