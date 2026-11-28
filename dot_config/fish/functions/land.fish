@@ -11,6 +11,10 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     # Never rewrites an owned arm or wip; the next `jj deploy` drops the landed arm from wip.
     # On a conflict in the arm it runs `automerge` (mergiraf) and stops either way: a clean
     # merge is untested, so the rerun lands it.
+    # Before main moves, `jj-prek` must pass on the commit main is about to point at (after any
+    # rebase); a repo without a prek config passes. On a failure, or if that commit is
+    # rewritten while the hooks run, main stays put and the status is 1; a rebase already made
+    # is kept.
     #
     # `jj util exec` does NOT chdir into the -R target; $JJ_WORKSPACE_ROOT is how it
     # tells us which workspace we were invoked for.
@@ -111,11 +115,29 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
         printf '    %s\n' (jj $repo_args log --no-graph -r "$chain & conflicts()" -T $line) >&2
         return 1
     end
+    # Resolved after the rebase, so the hooks see exactly what main will point at.
+    set -l commit (jj $repo_args log --no-graph -r $tip -T 'commit_id ++ "\n"')
+    or return
+    # Main only: `landing` holds work back from main, and a later land on main checks a tree
+    # that contains it. The tip alone is checked, as `jj push` does.
+    if test "$bm" = main
+        if not jj-prek $repo_args -- $commit
+            echo "land: prek failed on "(string sub -l 12 -- $tip)"; main not moved; fix the arm, then rerun jj land" >&2
+            return 1
+        end
+        # The hooks take time: an edit in @ meanwhile rewrites the tip into an unchecked commit.
+        set -l now (jj $repo_args log --no-graph -r $tip -T 'commit_id ++ "\n"')
+        or return
+        if test "$now" != "$commit"
+            echo "land: "(string sub -l 12 -- $tip)" changed while prek ran; main not moved; rerun jj land" >&2
+            return 1
+        end
+    end
     # Sweep (or seed the watermark of) main as it is now, so that the sweep after the
     # advance covers exactly what this land brings. Main only: another bookmark closes nothing.
     test "$bm" = main; and __jj_org_close $JJ_WORKSPACE_ROOT
     # Forward-only: refuses if the destination moved since the rebase; rerun `jj land`.
-    jj $repo_args bookmark advance $bm --to $tip
+    jj $repo_args bookmark advance $bm --to $commit
     or return
 
     # Only a land on main closes org tasks and moves the other arms; another bookmark is

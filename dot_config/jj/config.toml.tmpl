@@ -85,8 +85,8 @@ deploy = ["util", "exec", "--", "fish", "-c", "deploy $argv", "--"]
 
 # Land my arm locally: rebase it onto main when stale, refuse on a peer sitting on it or
 # on a conflict (after `jj automerge`; a clean automerge also stops, for review: rerun),
-# advance main to its tip (forward-only). Never touches another arm or
-# wip; the next `jj deploy` drops the landed arm from wip.
+# advance main to its tip (forward-only) once `jj prek` passes on that tip. Never touches
+# another arm or wip; the next `jj deploy` drops the landed arm from wip.
 # Usage: `jj land [-b <bookmark>] [<rev>]` (default @: lands `tip(@)`; default bookmark main).
 # Only a land on main closes the `Closes: org:<UUID>` tasks and moves the orphan arms. Logic: land.fish.
 land = ["util", "exec", "--", "fish", "-c", "land $argv", "--"]

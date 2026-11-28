@@ -1,6 +1,7 @@
 function jj-prek --description 'Run every prek hook on the content of each commit of a revset'
     # Usage: jj-prek [-R <workspace>] [--] [<revset>]
-    #   alias: jj prek [<revset>] (default @); jj-push calls it on what a push would publish.
+    #   alias: jj prek [<revset>] (default @); jj-push calls it on what a push would publish,
+    #   land on the commit main is about to point at.
     #
     # Effect: `jj run` checks out each commit of <revset> into its own scratch working copy
     # under .jj/run/ and runs `prek run --all-files` there, from the checkout's root. No commit
