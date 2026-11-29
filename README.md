@@ -144,7 +144,6 @@ Re-run `chezmoi init` to update your module selection, then `chezmoi apply`.
 - `~/.config/fish/functions/dotfiles_doctor.fish` - Health check function
 - `~/.config/fish/functions/fuzzy_complete.fish` - Tab completion picker backed by fzf, plus its helpers (`_fuzzy_complete_render.fish`, `_fuzzy_complete_insert.fish`, `__cached_init.fish`)
 - `~/.config/fish/completions/cd.fish` - Zoxide-ranked `cd` completions, with an unambiguous-jump shortcut that skips the picker
-- `~/.config/fish/conf.d/direnv.fish` - Defers direnv's shell hook to the first prompt instead of every startup
 - `~/.config/fish/functions/review.fish` and `~/.config/fish/completions/review.fish` - The `review` command wrapping tuicr (requires `git_advanced` module)
 - `~/.config/fish/functions/__atuin_fzf_search.fish` and `~/.config/fish/scripts/atuin_fzf_list.sh` - Atuin history rendered through fzf, bound to Ctrl+R/Alt+R/Alt+F (requires `atuin` module and `perl`, present by default on macOS and mainstream Linux distros)
 
@@ -159,7 +158,6 @@ Re-run `chezmoi init` to update your module selection, then `chezmoi apply`.
 ### Development Tools
 - `~/.config/fish/functions/view.fish` - fish function `view` (interactive alias `v`): show a file with the viewer matching its extension ([mcat](https://github.com/Skardyy/mcat), [fx](https://fx.wtf), [duckdb](https://duckdb.org/), [hl](https://github.com/pamburus/hl), [lnav](https://lnav.org/), [ouch](https://github.com/ouch-org/ouch), [hexyl](https://github.com/sharkdp/hexyl)), falling back to `bat`; tables, JSON, YAML, TOML (fx) and compressed logs (lnav) print through `bat` and return to the shell; tables show the first 40 rows through DuckDB, whose `excel` and `sqlite` extensions are installed on apply; the viewers are installed by Homebrew on macOS
 - `~/.config/bat/config` - Syntax highlighter configuration ([Bat Documentation](https://github.com/sharkdp/bat))
-- `~/.config/direnv/direnvrc` - Environment management ([Direnv Documentation](https://direnv.net/))
 - `~/.config/uv/uv.toml` - Python package manager configuration ([uv Documentation](https://docs.astral.sh/uv/))
 - `~/.config/atuin/config.toml` - Shell history sync ([Atuin Documentation](https://atuin.sh/)) (requires `atuin` module)
 - `~/.config/tuicr/config.toml` - Code review TUI configuration ([tuicr Documentation](https://tuicr.dev/)) (requires `git_advanced` module)
@@ -234,7 +232,6 @@ chezmoi purge --force
   ├── aerospace/       # macOS window manager (macos_desktop module)
   ├── atuin/           # Shell history sync (atuin module)
   ├── bat/             # Syntax highlighting
-  ├── direnv/          # Environment management
   ├── fish/            # Shell configuration
   │   ├── config.fish  # Main shell configuration
   │   ├── aliases.fish # Shell aliases and functions
