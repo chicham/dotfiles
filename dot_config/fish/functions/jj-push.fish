@@ -6,7 +6,7 @@ function jj-push --description 'Push named bookmarks once prek passes on their t
     #   - bookmarks are named (-b), exactly as the megamerge guard requires of `jj git push`;
     #   - bookmark names are exact, not patterns;
     #   - `wip` (local only) and the deploy bookmarks, named like the git remotes other than
-    #     origin, are refused: they ship through `jj deploy`, which gates them against every arm;
+    #     origin, are refused: deploy bookmarks ship through `jj deploy`, which gates them;
     #   - `main` is refused while mm_unpushed_forks() is non-empty (arms forking from unpushed
     #     main commits would be left on old copies), the guard's rule for pushing main;
     #   - jj-prek passes on each bookmark tip not yet on <remote>: the tree the remote ends up
@@ -42,7 +42,7 @@ function jj-push --description 'Push named bookmarks once prek passes on their t
     set -l listed (jj $repo_args --ignore-working-copy git remote list); or return 1
     for n in wip (string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|git)?$')
         if contains -- $n $_flag_bookmark
-            echo "jj push: $n ships through jj deploy, which gates it against every arm" >&2
+            echo "jj push: $n is not pushed by name: wip is local, deploy bookmarks ship through jj deploy" >&2
             return 2
         end
     end

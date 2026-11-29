@@ -1,8 +1,8 @@
 function jj-sync --description 'Local only: rebase my arm and every arm no workspace sits on onto main'
     # Single source of truth for `jj sync` (alias in ~/.config/jj/config.toml); `jj pull`
     # runs it after the fetch. Touches no remote. Moves my arm (chain(@)) and the arms no
-    # workspace sits on (`orphan_arms()`); owned arms are their owners' to sync, and wip
-    # is `jj deploy`'s. Named jj-sync so it does not shadow the system `sync` command.
+    # workspace sits on (`orphan_arms()`); owned arms are their owners' to sync. Ends by
+    # rebuilding wip (`jj wip`). Named jj-sync so it does not shadow the system `sync` command.
     # Conflicts the rebase leaves in my arm go through `automerge` (mergiraf); the rest stay.
     #
     # Rebasing drops a local commit whose divergent twin is already in the destination
@@ -63,5 +63,6 @@ function jj-sync --description 'Local only: rebase my arm and every arm no works
         echo "sync: arms still not on main (owned ones: their owners run jj sync):" >&2
         printf '  %s\n' $behind >&2
     end
+    __jj_wip_refresh
     return $failed
 end

@@ -70,23 +70,30 @@ prek = ["util", "exec", "--", "fish", "-c", "jj-prek $argv", "--"]
 # Usage: `jj push -b NAME [--remote NAME]`. Logic: jj-push.fish.
 push = ["util", "exec", "--", "fish", "-c", "jj-push $argv", "--"]
 
-# Deploy the arms that pass their own gate: each arm is gated and tried against main plus the
-# merge so far (oldest first); wip also carries the current main; an arm that fails or conflicts is left out and named, `wip` is rebased
-# onto the rest and gated (no conflict, arm tips as parents, no other merge). wip stays local:
-# the bookmark named like the deploy remote is pointed at it and pushed there. The only command
-# that rewires wip. Deploys are additive: the set is what the remote's bookmark holds; a bare
+# Rebuild wip, then deploy the arms that pass their own gate: each arm is gated and tried
+# against main plus the merge so far (oldest first); an arm that fails or conflicts is left out
+# and named. The rest and main become the deploy merge, a commit of its own (never wip), gated
+# (no conflict, arm tips or main as parents, no other merge); the bookmark named like the
+# deploy remote is pointed at it and pushed there. The only command that moves a deploy
+# bookmark. Deploys are additive: the set is what the remote's bookmark holds; a bare
 # `jj deploy` adds the arm of the workspace it runs from, `jj deploy <workspace>...` those
 # workspaces' arms, `--all` every arm that passes. Only `--drop NAME` removes an arm: a deploy
 # that would lose one (conflict, broken rule) is refused. `--strict` fails on any left-out arm;
-# `--no-push` rebuilds and gates only; the deploy remote is `--remote NAME`, else
-# $JJ_DEPLOY_REMOTE, else the only git remote other than origin. One deploy at a time
-# (lock in .jj). Logic: ~/.config/fish/functions/deploy.fish.
+# `--no-push` gates the deploy merge and discards it; the deploy remote is `--remote NAME`,
+# else $JJ_DEPLOY_REMOTE, else the only git remote other than origin. One deploy or wip
+# rebuild at a time (lock in .jj). Logic: ~/.config/fish/functions/deploy.fish.
 deploy = ["util", "exec", "--", "fish", "-c", "deploy $argv", "--"]
+
+# Local only: rebuild wip as the merge of every arm tip (plus main unless a tip contains it).
+# Arms that change the same lines leave wip conflicted. deploy, sync and land run it too.
+# Logic: ~/.config/fish/functions/jj-wip.fish.
+wip = ["util", "exec", "--", "fish", "-c", "jj-wip", "--"]
 
 # Land my arm locally: rebase it onto main when stale, refuse on a peer sitting on it or
 # on a conflict (after `jj automerge`; a clean automerge also stops, for review: rerun),
-# advance main to its tip (forward-only) once `jj prek` passes on that tip. Never touches
-# another arm or wip; the next `jj deploy` drops the landed arm from wip.
+# advance main to its tip (forward-only) once `jj prek` passes on that tip. Never touches an
+# owned arm; ends by rebuilding wip. The next `jj deploy` drops the landed arm from the
+# deploy merge.
 # Usage: `jj land [-b <bookmark>] [<rev>]` (default @: lands `tip(@)`; default bookmark main).
 # Only a land on main closes the `Closes: org:<UUID>` tasks and moves the orphan arms. Logic: land.fish.
 land = ["util", "exec", "--", "fish", "-c", "land $argv", "--"]
@@ -94,7 +101,7 @@ land = ["util", "exec", "--", "fish", "-c", "land $argv", "--"]
 # Local only, no fetch: rebase my arm onto main, then every arm no workspace sits on
 # (one rebase per arm, reverted if `jj automerge` cannot clear its conflicts), after
 # `jj automerge` on my own arm; name the owned arms still behind.
-# Never touches an owned arm or wip. Logic: ~/.config/fish/functions/jj-sync.fish.
+# Never touches an owned arm; ends by rebuilding wip. Logic: ~/.config/fish/functions/jj-sync.fish.
 sync = ["util", "exec", "--", "fish", "-c", "jj-sync $argv", "--"]
 
 # Resolve the 2-sided conflicts of my arm with mergiraf (jj's built-in tool entry): one
@@ -181,8 +188,8 @@ label(if(current_working_copy, "working_copy"),
 "chain(x)" = "main..x"
 # The last described commit of x's arm: what lands, gets a PR, or is deployed.
 "tip(x)" = 'heads(chain(x) ~ description(exact:""))'
-# wip, every superseded deploy merge a deploy bookmark still names, and what sits above them.
-# None of it belongs to an arm; `jj deploy` owns it, so rewriting an arm may move it.
+# wip, the deploy merges, and what sits above them. None of it belongs to an arm; the deploy
+# and wip commands own it, so rewriting an arm may move it.
 "wip_area()" = '''(present(wip) | (description(exact:"chore: wip megamerge\n") ~ ::main))::'''
 # One tip per arm in flight, read from the graph (never from wip's parents): heads of
 # the described mutable commits off main. `heads()` runs after the exclusions, so a
@@ -233,17 +240,16 @@ label(if(current_working_copy, "working_copy"),
 "mm_old_main(x)" = "x & ::main ~ main"
 # `jj describe -r x` rewrites a message: only commits of my own arm (or @).
 "mm_not_mine(x)" = "x ~ chain(@) ~ @"
-# Strict deploy gate on the rewired wip: exactly the arm tips as parents (main alone when
-# there is no arm), no other merge, no conflict. A tolerant deploy that leaves arms out
-# checks mm_deploy_broken(wip) instead (see deploy.fish); the push gate is mm_deploy_gate.
-# wip is local: what is pushed is the bookmark named like the remote, on wip's commit.
-"mm_wip_violations()" = "(wip- ~ (arm_tips() | (main ~ ::arm_tips()))) | (arm_tips() ~ wip-) | ((main..wip & merges()) ~ wip) | (wip & conflicts())"
+# wip is the local merge every arm ends in: its parents are exactly the arm tips, plus main
+# unless a tip contains it. It may be conflicted (arms that change the same lines meet there)
+# and is never pushed. What this returns is what `jj wip` has to rewire.
+"mm_wip_violations()" = "(wip- ~ (arm_tips() | (main ~ ::arm_tips()))) | (arm_tips() ~ wip-)"
 # --- Deployed set ------------------------------------------------------------------
-# `b` is the local deploy merge, wip; `r` is a deploy remote and its bookmark. The deployed
-# set is what `jj deploy` put in wip: the chains of the arms it included, one set for every
-# remote. An arm outside the set is simply not deployed, so it is no violation anywhere; what a
-# deploy remote expects is exactly this set, and the checks below run on it and nowhere else. A
-# missing bookmark gives the empty set.
+# `b` is a deploy merge, usually `bookmarks(exact:"R")` for deploy remote `R`: wip's rules on
+# a subset of the arms, plus conflict-free. Its parents off main are the included arm tips, one
+# set per remote. An arm outside the set is simply not deployed, so it is no violation
+# anywhere; the checks below run on the set and nowhere else. A missing bookmark gives the
+# empty set.
 # The tips of the included chains: b's parents that are not already on main.
 "deployed_tips(b)" = "present(b)- ~ ::main"
 # Every commit of the included chains.
@@ -251,20 +257,21 @@ label(if(current_working_copy, "working_copy"),
 # Arm tips that extend an included chain but are not in b: the arm got new commits (or a
 # stack) after the deploy, so the remote would miss them until the next deploy.
 "mm_deploy_behind(b)" = "(arm_tips() & deployed_tips(b)::) ~ ::present(b)"
-# wip when the bookmark r was pushed to remote r and the pushed copy differs from wip: an amend
-# of an included commit rebased wip, or a --no-push rebuild is not pushed yet. No remote
-# bookmark r@r (never pushed) is not unpushed: coalesce falls back to wip, so the difference is
-# empty. Kept out of the unions on purpose: in jj 0.45 a union of this term with the arm-based
-# ones above also returned the remote's old commit. Callers evaluate it on its own (deploy
-# summary, the guard's deploy push gate).
-"mm_deploy_unpushed(r)" = "present(wip) ~ coalesce(remote_bookmarks(exact:r, exact:r), present(wip))"
+# Bookmark r when it was pushed to remote r and the pushed copy differs from it: an amend of
+# an included commit rebased the deploy merge. No remote bookmark r@r (never pushed) is not
+# unpushed: coalesce falls back to the bookmark, so the difference is empty. Kept out of the
+# unions on purpose: in jj 0.45 a union of this term with the arm-based ones above also
+# returned the remote's old commit. Callers evaluate it on its own (deploy summary, the
+# guard's deploy push gate).
+"mm_deploy_unpushed(r)" = "bookmarks(exact:r) ~ coalesce(remote_bookmarks(exact:r, exact:r), bookmarks(exact:r))"
 # Conflicts inside the set (b itself included): the remote would run a conflicted tree.
 "mm_deploy_conflicts(b)" = "(deployed(b) | present(b)) & conflicts()"
 # What makes b itself unfit to push: a conflict in the set, a divergent copy of a commit in
-# it, or a parent that is neither an included tip nor main (e.g. a landed arm, an old main).
-"mm_deploy_broken(b)" = "mm_deploy_conflicts(b) | ((deployed(b) | present(b)) & divergent()) | (present(b)- ~ deployed_tips(b) ~ main)"
+# it, or a parent that is neither a current arm tip (one of wip's parents) nor main, e.g. a
+# landed arm, an old main or a mid-arm commit.
+"mm_deploy_broken(b)" = "mm_deploy_conflicts(b) | ((deployed(b) | present(b)) & divergent()) | (present(b)- ~ deployed_tips(b) ~ main) | (deployed_tips(b) ~ arm_tips())"
 # The push gate: broken, behind, or undescribed work sitting on an included chain.
-# Replaces "every arm tip is a parent": arms outside the set are not checked.
+# Arms outside the set are not checked.
 "mm_deploy_gate(b)" = "mm_deploy_behind(b) | mm_deploy_broken(b) | (left_out() & deployed_tips(b)::)"
 # Local main commits other than main itself with a child off main's line: an arm forked
 # from a commit that is not pushed yet. Rewriting or pushing local main would leave that

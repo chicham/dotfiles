@@ -236,8 +236,11 @@ bookmark create/set/delete (not main, wip or a deploy bookmark), workspace forge
                 # A push that leaves an arm out never runs it. The unions of the gate misbehave
                 # with a remote bookmark (see config.toml), so each is its own query.
                 set -l bad
-                for q in "$__jj_mm_wip_gate" "mm_deploy_unpushed(\"$n\")" \
-                    "present(wip) ~ bookmarks(exact:\"$n\")" "bookmarks(exact:\"$n\") ~ present(wip)"
+                # The bookmark must name a deploy merge of its own: never wip, which holds
+                # every arm, and never an arm commit.
+                set -l b "bookmarks(exact:\"$n\")"
+                for q in "mm_deploy_gate($b)" "mm_deploy_unpushed(\"$n\")" "$b & present(wip)" \
+                    "$b ~ description(exact:\"chore: wip megamerge\n\")" "(main..$b & merges()) ~ $b"
                     set -l hits (__jj_mm_revs $repo "$q")
                     or begin
                         __jj_mm_block "could not evaluate the deploy gate:" $hits
@@ -246,8 +249,8 @@ bookmark create/set/delete (not main, wip or a deploy bookmark), workspace forge
                     set -a bad $hits
                 end
                 if set -q bad[1]
-                    __jj_mm_block "$n is not what the remote $n must run (not on wip, an included arm grew since the deploy, wip differs from the copy the remote holds, or the set holds a conflict, a divergent copy, a stale parent or undescribed work):" \
-                        (string replace -r '^' '    ' -- $bad) "  fix: jj -R $repo deploy --remote $n (it rebuilds wip from what $n holds plus your arm, then pushes; it refuses rather than lose an arm)"
+                    __jj_mm_block "$n is not what the remote $n must run (not a deploy merge of its own, an included arm grew since the deploy, it differs from the copy the remote holds, or the set holds a conflict, a merge, a divergent copy, a stale parent or undescribed work):" \
+                        (string replace -r '^' '    ' -- $bad) "  fix: jj -R $repo deploy --remote $n (it merges what $n holds plus your arm, then pushes; it refuses rather than lose an arm)"
                     return 1
                 end
             end
@@ -314,7 +317,7 @@ function __jj_mm_root_ok --argument-names repo
             end
             # The named revisions must be orphan arms. Rewriting one also rewrites its
             # descendants; wip and what sits above it carry no content of their own (the next
-            # `jj deploy` rebuilds them), so only those descendants are exempt.
+            # `jj wip` rebuilds them), so only those descendants are exempt.
             set -l hits (__jj_mm_revs $repo "(($union) ~ orphan_arms()) | (($union):: ~ orphan_arms() ~ wip_area())")
             or begin
                 __jj_mm_block "could not evaluate orphan_arms():" $hits
@@ -391,11 +394,6 @@ function __jj_mm_deploy_names --argument-names repo --description 'Deploy bookma
     return 0
 end
 
-# What a deploy push must not ship: the deployed set (the chains wip holds) is behind its arms,
-# conflicted, divergent, has a stale parent or undescribed work on it. Arms outside the set
-# are not deployed, so they are not checked.
-set -g __jj_mm_wip_gate 'mm_deploy_gate(wip)'
-
 function __jj_mm_rules --argument-names repo rev
     set -l failed
     for rule in $argv[3..-1]
@@ -418,7 +416,7 @@ end
 function __jj_mm_explain --argument-names rule repo
     switch $rule
         case mm_on_wip
-            echo "on or above wip. Nothing sits there: wip is rebuilt by every deploy. Move any edit into my arm
+            echo "on or above wip. Nothing sits there: wip is rebuilt by jj wip, deploy, sync and land. Move any edit into my arm
   (jj -R $repo squash --into <my tip>), then jj -R $repo new <my tip>.
   New arms start from main: jj -R $repo new main"
         case mm_merges
@@ -437,8 +435,8 @@ function __jj_mm_explain --argument-names rule repo
 end
 
 function __jj_mm_not_wip --argument-names repo sub
-    # `new`/`edit` whose revision resolves to wip put @ on or above wip. wip is rebuilt by every
-    # deploy, from any workspace, so such an @ goes stale each time and cannot absorb into peer
+    # `new`/`edit` whose revision resolves to wip put @ on or above wip. wip is rebuilt from
+    # any workspace, so such an @ goes stale each time and cannot absorb into peer
     # arms (absorb/rebase/squash only rewrite my own arm). Read-only commands on wip are fine.
     set -l rest $argv[3..-1]
     set -l revs
@@ -460,7 +458,7 @@ function __jj_mm_not_wip --argument-names repo sub
     # A revset jj rejects makes the command itself fail, so an evaluation error is no block.
     set -l hits (__jj_mm_revs $repo "(("(string join ') | (' -- $revs)")) & wip_area()"); or return 0
     set -q hits[1]; or return 0
-    __jj_mm_block "jj $sub $revs puts @ on wip. Scratch work on wip goes stale on every deploy (any peer's rebuilds wip), and it can no longer be absorbed into peer arms: absorb, rebase and squash only rewrite my own arm." \
+    __jj_mm_block "jj $sub $revs puts @ on wip. Scratch work on wip goes stale on every rebuild (any peer's deploy, sync or land), and it can no longer be absorbed into peer arms: absorb, rebase and squash only rewrite my own arm." \
         "  fix: to resolve a conflict with another arm, rebase my own arm onto that arm's tip in my workspace:" \
         "    jj -R $repo rebase -s 'roots(chain(@))' -o <other arm tip>, resolve, then commit." \
         "  read-only is fine: jj -R $repo log -r wip, jj -R $repo diff -r wip"
@@ -474,7 +472,7 @@ function __jj_mm_own_only --argument-names repo
     # the commits they touch and every descendant. Only the
     # workspace that owns an arm may do that: a peer's workspace would go stale under it and its
     # arm would change without its owner knowing. Allowed targets: my arm (chain(@)), orphan arms
-    # (nobody to go stale) and wip with what sits above it (deploy rebuilds those).
+    # (nobody to go stale) and wip with what sits above it (rebuilt, not owned).
     # Same contract as __jj_mm_root_ok: 0 allowed, 1 blocked (already explained).
     set -l sub $argv[2]
     set -l rest $argv[3..-1]

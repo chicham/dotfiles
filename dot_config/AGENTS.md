@@ -20,11 +20,13 @@ Invariants: they hold even when no skill is loaded. Procedure lives in the skill
   and `jj undo` ask first. Procedure, workspace cleanup included: `/jj`.
 - **Nobody owns the root.** Work in your own workspace under `<repo>/.workspaces/` (`/jj` start).
   The repo root is read-only. Leave changes in the working copy, and never discard them.
-- **One workspace = one arm**: a linear chain on `main`. `wip` merges the deployed set (chosen arms plus `main`),
-  and only `jj deploy` touches it (ask first, it pushes). Never build merges by hand.
-- **Resolve a conflict between arms in your own workspace.** Rebase your arm onto the other arm's tip, resolve,
-  then `jj deploy`. Never put `@` on `wip` (the guard blocks it). After every land, sync or rebase,
-  `conflicts() & mutable()` must be empty.
+- **One workspace = one arm**: a linear chain on `main`. `wip` merges every arm tip (plus `main`), is local
+  and may hold conflicts; `jj wip` rebuilds it (runs unasked), as do deploy, sync and land. Each deploy
+  bookmark holds its own conflict-free merge of a subset of the arms, and only `jj deploy` moves it (ask
+  first, it pushes). Never build merges by hand.
+- **Resolve a conflict between arms in your own workspace.** Rebase your arm onto the other arm's tip and
+  resolve there. Never put `@` on `wip` (the guard blocks it). After every land, sync or rebase,
+  `conflicts() & mutable() ~ wip_area()` must be empty.
 - **`main` is immutable.** Only `jj land` moves it. Never `--ignore-immutable` without a go-ahead.
 - **The megamerge guard hook is a hard gate.** Fix what it reports; never route around it.
 - **Rewrite only your own commits** (`main..@`) and `orphan_arms()`. The guard blocks rewrites of

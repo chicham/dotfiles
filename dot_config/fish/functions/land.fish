@@ -8,7 +8,8 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     # destination. For main, the arms no workspace sits on then follow main, and the
     # `Closes: org:<UUID>` trailers close their org tasks. Another bookmark has none of that:
     # the megamerge rules, the PR requirement and org tasks are about main only.
-    # Never rewrites an owned arm or wip; the next `jj deploy` drops the landed arm from wip.
+    # Never rewrites an owned arm. A land that advances the destination ends by rebuilding wip
+    # (`jj wip`); the next `jj deploy` drops the landed arm from the deploy merge.
     # On a conflict in the arm it runs `automerge` (mergiraf) and stops either way: a clean
     # merge is untested, so the rerun lands it.
     # Before main moves, `jj-prek` must pass on the commit main is about to point at (after any
@@ -34,7 +35,7 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     end
     # Only `landing` (the landing() revset) may be advanced besides main: any other
     # bookmark would become an orphan arm and be rebased by every later land/sync/pull,
-    # and advancing wip would move the deploy merge.
+    # and wip is a merge of the arms, not a destination.
     switch $bm
         case main
             # the default; -b main is not a second spelling of it
@@ -43,7 +44,7 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
                 return 1
             end
         case wip
-            echo "land: -b wip is refused: only jj deploy moves wip" >&2
+            echo "land: -b wip is refused: wip is rebuilt from the arms (jj wip)" >&2
             return 1
         case landing
         case '*'
@@ -142,7 +143,10 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
 
     # Only a land on main closes org tasks and moves the other arms; another bookmark is
     # not where work counts as done.
-    test "$bm" = main; or return 0
+    if test "$bm" != main
+        __jj_wip_refresh
+        return 0
+    end
 
     # `Closes: org:<UUID>` trailers close their org tasks as the commits reach main, so no
     # agent has to.
@@ -157,4 +161,5 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
         echo "land: arms still fork from unpushed main commits; their owners run jj sync before main is pushed:" >&2
         printf '    %s\n' (jj $repo_args log --no-graph -r 'roots(arms()) & mm_unpushed_forks()+' -T $line) >&2
     end
+    __jj_wip_refresh
 end
