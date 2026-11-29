@@ -135,18 +135,16 @@ mkrepo() { # jj repo with main two commits behind @
 # Growth segment: +Nk since the session's first non-zero context size.
 grow_json() { jq --argjson t "$1" '.context_window.total_input_tokens=$t' "$FIX/real.json"; }
 DIM=$'\e[38;2;147;153;178m'
-YEL=$'\e[38;2;249;226;175m'
 RED=$'\e[1m\e[38;2;243;139;168m'
+TEAL=$'\e[38;2;148;226;213m'
 
-@test "growth: dim below warn, yellow in warn, bold red in crit" {
+@test "growth: always dim, whatever the size of the growth" {
   rm -f "$TMPDIR"/cc-statusline-start-*
   run bash "$WRAP" <<< "$(grow_json 70000)"
   [[ "$output" == *"${DIM}+0k"* ]]
-  run bash "$WRAP" <<< "$(grow_json 130000)"
-  [[ "$output" == *"${YEL}+60k"* ]]
   run bash "$WRAP" <<< "$(grow_json 170000)"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"${RED}+100k"* ]]
+  [[ "$output" == *"${DIM}+100k"* ]]
   [[ "$output" == *"cache ●"*"+100k"* ]]
 }
 
@@ -165,7 +163,7 @@ RED=$'\e[1m\e[38;2;243;139;168m'
   bash "$WRAP" <<< "$(grow_json 70000)" > /dev/null
   [ "$(cat "$TMPDIR/cc-statusline-start-e4eea103-729b-430c-813e-7b621c7e3b7d")" = 70000 ]
   run bash "$WRAP" <<< "$(grow_json 125000)"
-  [[ "$output" == *"${YEL}+55k"* ]]
+  [[ "$output" == *"${DIM}+55k"* ]]
   [ "$(cat "$TMPDIR/cc-statusline-start-e4eea103-729b-430c-813e-7b621c7e3b7d")" = 70000 ]
 }
 
@@ -212,18 +210,14 @@ mksettings() {
   [[ "$(plain <<< "$output")" == *" 25%  "* ]]
 }
 
-@test "bar: colour by fill of the compaction window (teal <60%, yellow >=60%, bold red >=80%); omitted at 0 or absent" {
+@test "bar: bold red only from 95% of the configured window; omitted at 0 or absent" {
   mksettings
-  rm -f "$TMPDIR"/cc-statusline-start-*
-  # start at 170k so growth stays in the ok band: the colour must come from the fill alone
-  run bash "$WRAP" <<< "$(bar_json 170000)"
-  [[ "$output" == $'\e[38;2;148;226;213m󱞇 '* ]]
-  run bash "$WRAP" <<< "$(bar_json 190000)"
-  [[ "$output" == $'\e[38;2;249;226;175m󱞇 '* ]]
-  run bash "$WRAP" <<< "$(bar_json 250000)"
-  [[ "$output" == $'\e[1m\e[38;2;243;139;168m󱞇 '* ]]
-  CTX_BAR_WARN_PCT=50 run bash "$WRAP" <<< "$(bar_json 160000)"
-  [[ "$output" == $'\e[38;2;249;226;175m󱞇 '* ]]
+  run bash "$WRAP" <<< "$(bar_json 284999)"
+  [[ "$output" == *"${TEAL}95%"* ]]
+  run bash "$WRAP" <<< "$(bar_json 285000)"
+  [[ "$output" == *"${RED}95%"* ]]
+  CC_SETTINGS="$BATS_TEST_TMPDIR/missing.json" run bash "$WRAP" <<< "$(bar_json 990000)"
+  [[ "$output" == *"${TEAL}99%"* ]]
   run bash "$WRAP" <<< "$(bar_json 0)"
   [[ "$output" != *"󱞇"* ]]
   run bash "$WRAP" <<< "$(jq 'del(.context_window.total_input_tokens)' "$FIX/real.json")"

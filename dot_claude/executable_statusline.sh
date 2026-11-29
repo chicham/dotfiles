@@ -68,18 +68,20 @@ if command -v jq > /dev/null 2>&1; then
       end' 2> /dev/null) || seg=""
 fi
 
-# Context reads, one jq call: used tokens and the bar's maximum, tab-separated.
+# Context reads, one jq call: used tokens, the bar's maximum and the warning window, tab-separated.
 # Maximum = the auto-compaction window (env CLAUDE_CODE_AUTO_COMPACT_WINDOW, then the model's
 # modelSettings entry, then the top-level autoCompactWindow in settings.json), else the model's window;
-# never above the model's window. Empty when jq is missing.
+# never above the model's window. The warning window equals the maximum when an auto-compaction window
+# is configured and is empty otherwise. Both are empty when jq is missing.
 tok=0
 max=""
+warnat=""
 if command -v jq > /dev/null 2>&1; then
   settings="${CC_SETTINGS:-$HOME/.claude/settings.json}"
   # jq -n with file arguments ignores stdin, so the payload is read as /dev/stdin, first.
   sargs=(/dev/stdin)
   [[ -r "$settings" ]] && sargs+=("$settings")
-  IFS=$'\t' read -r tok max < <(printf '%s' "$in" | jq -n -r --arg e "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" '
+  IFS=$'\t' read -r tok max warnat < <(printf '%s' "$in" | jq -n -r --arg e "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" '
     def num: select(type == "number" and . > 0);
     input as $p | (try input catch {}) as $s
     | ($p.context_window.total_input_tokens // 0 | if type == "number" then floor else 0 end) as $t
@@ -87,17 +89,17 @@ if command -v jq > /dev/null 2>&1; then
     | ( (($e | tonumber?) | num)
         // (try ($s.modelSettings[$p.model.id].autoCompactWindow | num) catch null)
         // (try ($s.autoCompactWindow | num) catch null)
-        // $size ) as $m
-    | "\($t)\t\(if $size != null and $m != null and $m > $size then $size else $m end // "")"' "${sargs[@]}" 2> /dev/null)
+        // null ) as $w
+    | ($w // $size) as $m
+    | (if $size != null and $m != null and $m > $size then $size else $m end) as $max
+    | "\($t)\t\($max // "")\t\(if $w != null then $max else "" end)"' "${sargs[@]}" 2> /dev/null)
   [[ "$tok" =~ ^[0-9]+$ ]] || tok=0
 fi
 
 # Growth segment: +Nk since the session's first non-zero context size, kept in a per-session file.
-# Bands match the context-hygiene hooks (warn +50k, crit +90k; CTX_WARN_GROWTH / CTX_CRIT_GROWTH).
-# Omitted when the size is 0 or absent, there is no valid session_id, or jq is missing.
-# The context bar takes the same band colour so the two agree.
+# Informational, so always dim. Omitted when the size is 0 or absent, there is no valid session_id,
+# or jq is missing.
 grow=""
-barcol=$'\e[38;2;148;226;213m'
 if [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && ((tok > 0)); then
   sf="${TMPDIR:-/tmp}/cc-statusline-start-$sid"
   start=""
@@ -106,19 +108,7 @@ if [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && ((tok > 0)); then
     start=$tok
     printf '%s' "$start" > "$sf" 2> /dev/null
   fi
-  gw=${CTX_WARN_GROWTH:-50000}
-  gc=${CTX_CRIT_GROWTH:-90000}
-  [[ "$gw$gc" =~ ^[0-9]+$ ]] || {
-    gw=50000
-    gc=90000
-  }
-  d=$((tok - start))
-  label="+$((d / 1000))k"
-  if ((d >= gc)); then
-    grow=$'\e[1m\e[38;2;243;139;168m'"$label"$'\e[0m'
-  elif ((d >= gw)); then
-    grow=$'\e[38;2;249;226;175m'"$label"$'\e[0m'
-  else grow=$'\e[38;2;147;153;178m'"$label"$'\e[0m'; fi
+  grow=$'\e[38;2;147;153;178m'"+$(((tok - start) / 1000))k"$'\e[0m'
 fi
 [[ -n "$grow" ]] && seg="${seg:+$seg }$grow"
 
@@ -129,17 +119,10 @@ fi
 # memory is the CLAUDE.md byte size / 4, cached once per session. Omitted when tok is 0.
 if ((tok > 0)) && [[ "$max" =~ ^[0-9]+$ ]] && ((max > 0)); then
   pct=$(((tok * 100 + max / 2) / max))
-  # Colour of the total % by fill of the compaction window (the growth bands colour +Nk and drive the hooks).
-  bw=${CTX_BAR_WARN_PCT:-60}
-  bc=${CTX_BAR_CRIT_PCT:-80}
-  [[ "$bw$bc" =~ ^[0-9]+$ ]] || {
-    bw=60
-    bc=80
-  }
-  if ((pct >= bc)); then
+  # The only context warning: bold red from 95% of the configured auto-compaction window, the same
+  # threshold as the context-hygiene hook.
+  if [[ "$warnat" =~ ^[0-9]+$ ]] && ((tok * 100 >= warnat * 95)); then
     barcol=$'\e[1m\e[38;2;243;139;168m'
-  elif ((pct >= bw)); then
-    barcol=$'\e[38;2;249;226;175m'
   else barcol=$'\e[38;2;148;226;213m'; fi
 
   est=""

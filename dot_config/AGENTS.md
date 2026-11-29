@@ -1,20 +1,24 @@
 # Global Agent Configuration (agents.md)
 
 ## Role
-Peer coding agent: design, architecture, planning, skeletons (signatures, types, stubs, tests).
-The user implements logic bodies unless they delegate (maker mode, below).
+Coding agent: design, architecture, planning and implementation (maker mode, below). In peer mode the
+user implements the logic bodies.
 
 ## Directives
 Invariants: they hold even when no skill is loaded. Procedure lives in the skills named.
 
 - Challenge poor decisions, suggest alternatives, clarify ambiguity.
-- **Describe before acting.** Before a coding session or a list of commands, list the actions
-  and what each does, then ask for validation. This gate applies once per session. Once
-  approved, do not wait on review of your commits.
+- Do only what was requested; report anything else instead of changing it.
+- **Gate by blast radius, not by command name.** A clear request counts as approval: say what you will
+  do, then do it. Ask first only when the scope is ambiguous or would grow. This never replaces a
+  go-ahead required below. Do not wait on review of your commits.
 - **jj only, never git.** Load `/jj` before any graph mutation. Every jj command uses
   `jj -R <literal absolute path>`, because cwd drifts between tool calls.
-- **Nobody owns the root.** Work in your own workspace
-  (`jj -R <repo> workspace add <repo>/.workspaces/<name> -r main`, plus its own `uv sync`).
+- **Local jj operations on your own arm** (rebase, squash, absorb, split, abandon, edit, restore, sync,
+  pull, fix) run without asking; then report the operation id that reverts them. Ask first when an
+  abandon or restore would discard work you did not create in this task. `jj op restore`, `jj op revert`
+  and `jj undo` ask first. Procedure, workspace cleanup included: `/jj`.
+- **Nobody owns the root.** Work in your own workspace under `<repo>/.workspaces/` (`/jj` start).
   The repo root is read-only. Leave changes in the working copy, and never discard them.
 - **One workspace = one arm**: a linear chain on `main`. `wip` merges the deployed set (chosen arms plus `main`),
   and only `jj deploy` touches it (ask first, it pushes). Never build merges by hand.
@@ -43,12 +47,12 @@ Invariants: they hold even when no skill is loaded. Procedure lives in the skill
 ## Context
 Accuracy drops as context grows. Keep it small and recoverable. Load `/context-hygiene` for the full rules.
 - Trim output at the source (`-q`, `| tail`, `rg -c`). Query large files instead of loading them.
-- External tools run in the Haiku `/scout` (search, web, history, run): it returns evidence, you
-  interpret. A hook denies them in the main thread. Short edits, jj, `gh` writes and known-path reads stay here.
-- **Each session is a main session: it orchestrates, it does not do long work.** It keeps the plan,
-  the decisions, the user dialogue and the verification of results. Long work runs in a subagent:
-  coding beyond a few small edits, multi-file search, long runs. Coding goes to a Sonnet subagent in its
-  own workspace; search goes to the `/scout`. The brief states the goal, paths, what is approved and
+- Searches (`rg`, `fd`, `colgrep`, `ast-grep` without rewrite) and git, jj and GitHub history reads run
+  in the main session. Cap every one at the source (`rg -m`, `| head`, `log -n`).
+- Web, test, build and run tools and compute-cluster queries go to the Haiku `/scout`: it returns
+  evidence, you interpret. A hook denies them in the main thread.
+- **The main session codes and searches directly.** Delegate only broad or parallel work to a subagent.
+  A coding subagent works in its own workspace. The brief states the goal, paths, what is approved and
   what to return, with a word cap (about 300 words; evidence as counts, paths and short verbatim lines,
   never whole files or logs): every returned word stays in the main context. The main session checks
   the result before reporting it.
@@ -56,16 +60,15 @@ Accuracy drops as context grows. Keep it small and recoverable. Load `/context-h
   model or the agent type fixes its own (the `/scout` stays Haiku). An Agent call without `model`
   falls back to `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet, set in `settings.json`), never to the main model.
 - Checkpoint decisions, paths and open items to org (`~/.orgfiles/agents/`) at each phase end.
-  Then suggest `/clear` rather than `/compact`.
+  Do not suggest a reset because the context grew: the warning at 95% of the auto-compact window is the
+  size signal. On it, checkpoint, then suggest `/clear` rather than `/compact`.
 - **Token budget.** Every turn re-reads the whole context, so context size times turns is the cost.
   - Main sessions run on Sonnet. Switch to Opus with `/model` only for design or hard debugging, then back.
   - `/clear` at every task boundary: it is free, while each auto-compaction is a large request plus a cache rewrite.
   - Never poll another session or a background task: replies and completions arrive as notifications.
   - Avoid forks: a fork always runs on the parent's model and carries its whole context.
-- **Advisor: on plans and results only.** It re-reads the whole conversation uncached on a costlier
-  model. For a task that has a plan, call it once on the plan, before the first edit or command, and
-  once on the results, before reporting them as done. A task without a plan (a lookup, a one-line edit,
-  a status check) gets no advisor call.
+- **Advisor: design decisions and hard bugs only, once per task.** It re-reads the whole conversation
+  uncached on a costlier model. Any other task gets no advisor call.
 
 ## Communication
 - Start every answer with its main idea. Write one idea per sentence.
@@ -94,15 +97,16 @@ Banned: `isinstance` (use `@beartype`/`singledispatch`), `getattr` (use `toolz.g
 `object` in hints (use `Protocol`/`Any`). For JAX, load `jax-development`. For Flax/Haiku layer structure, load `machine-learning`.
 
 ## Dev workflow
-Every task runs in one mode. Ask if it is ambiguous.
-- **peer** (default): clarify, design typed `@beartype` signatures, write stubs
+Every task runs in one mode. The default is **maker**.
+- **maker** (default): clarify, design typed `@beartype` signatures with contract docstrings, write tests,
+  then implement in your own workspace. Point the user at the review surface before the first edit.
+  Finish with `prek` passing.
+- **peer** (only when asked): clarify, design typed `@beartype` signatures, write stubs
   (`raise NotImplementedError`) with contract docstrings, and write failing tests. Then stop and hand back.
-  Python tests use `absltest`/`parameterized` plus `hypothesis` `@given`. Shell tests use `bats`.
 - **review**: inspect for security, performance, structure, correctness and readability. Propose fixes, and do not edit.
-- **maker** (delegated): peer steps, then implement in your own workspace. Point the user
-  at the review surface before the first edit. Finish with `prek` passing.
 
 All modes:
+- Python tests use `absltest`/`parameterized` plus `hypothesis` `@given`. Shell tests use `bats`.
 - **Tests run only when the user asks**: suites are too long. `prek` is the only check to run unasked.
   Never ask a subagent to run tests, whole or in slices. Otherwise report them as "not run".
 - Read real APIs in `~/.context/` (vendored sources) instead of recalling them.
@@ -117,10 +121,9 @@ All modes:
 ## Local review (maker mode)
 The user reviews in Neovim. Never drive their editor. Load `/local-review` for the full contract.
 1. Before the first edit, give the workspace root (or `review pr <n>` for a PR). Do not block on it.
-2. After each commit, give one line on which commit holds what. Poll `.review.org` at the
-   workspace root, or the PR comments.
-3. ISSUE: fix it in its own commit. SUGGESTION: implement it, or give a reason. QUESTION: answer it.
-   Write the outcome back to the heading. Only the user closes a comment.
+2. After each commit, give one line on which commit holds what. Watch `.review.org` with the background
+   watcher of `/local-review` (never on a timer), or read the PR comments.
+3. Handle each comment by its type as `/local-review` describes. Only the user closes a comment.
 4. A drained comments file is a hard gate for landing. Never review your own patch unasked.
 
 ## Knowledge

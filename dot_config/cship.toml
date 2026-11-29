@@ -5,7 +5,7 @@
 # so the Claude Code statusline and the shell prompt share one visual language.
 #
 # Role mapping (mirrors starship module colors):
-# teal     → context bar (drawn by the wrapper; yellow/red follow the +Nk growth band)
+# teal     → context bar (drawn by the wrapper; bold red from 95% of the auto-compact window)
 # sapphire → model identifier (starship blue-family for identity)
 # mauve    → subagent name (same role as starship's [custom.jj] — "identity/delegation")
 # green    → +lines_added  (matches starship [nodejs]/[python] green = healthy)
