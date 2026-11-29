@@ -63,53 +63,6 @@
   executable = true
   path = "mergiraf"
 
-# starship - The minimal, blazing-fast, and infinitely customizable prompt for any shell
-[".local/bin/starship"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "starship/starship" (printf "starship-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "starship"
-
-# ghostty - A fast, feature-rich, and cross-platform terminal emulator
-[".local/bin/ghostty"]
-  type = "file"
-  url = # [[ gitHubLatestReleaseAssetURL "pkgforge-dev/ghostty-appimage" (printf "Ghostty-*-%s.AppImage" $rustArch) | quote ]] #
-  executable = true
-
-# fzf - A command-line fuzzy finder
-[".local/bin/fzf"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "junegunn/fzf" (printf "fzf-*-%s_%s.tar.gz" "linux" $fzfArch) | quote ]] #
-  executable = true
-  path = "fzf"
-
-# atuin - Magical shell history
-[".local/bin/atuin"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "atuinsh/atuin" (printf "atuin-%s-unknown-linux-gnu.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/atuin"
-
-# zoxide - A smarter cd command
-[".local/bin/zoxide"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "ajeetdsouza/zoxide" (printf "zoxide-*-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "zoxide"
-
-# uv - An extremely fast Python package installer and resolver
-[".local/bin/uv"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "astral-sh/uv" (printf "uv-%s-unknown-linux-gnu.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/uv"
-
-[".local/bin/uvx"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "astral-sh/uv" (printf "uv-%s-unknown-linux-gnu.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/uvx"
-
 # jj - Jujutsu version control
 [".local/bin/jj"]
   type = "archive-file"
@@ -117,33 +70,6 @@
   executable = true
   stripComponents = 1
   path = "jj"
-
-# dust - More intuitive version of du in Rust
-[".local/bin/dust"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "bootandy/dust" (printf "dust*-%s-unknown-linux-*.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/dust"
-
-# bottom - A customizable cross-platform graphical process/system monitor
-[".local/bin/btm"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "ClementTsang/bottom" (printf "bottom_%s-unknown-linux-*.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/btm"
-
-# rip2 - A safe and ergonomic rm replacement (binary name: rip)
-[".local/bin/rip"]
-  type = "archive-file"
-  url = # [[ gitHubLatestReleaseAssetURL "MilesCranmer/rip2" (printf "rip-Linux-%s-*.tar.gz" $rustArch) | quote ]] #
-  executable = true
-  path = "*/rip"
-
-# direnv - Unclutter your .profile
-[".local/bin/direnv"]
-  type = "file"
-  url = # [[ gitHubLatestReleaseAssetURL "direnv/direnv" (printf "direnv.linux-%s" .chezmoi.arch) | quote ]] #
-  executable = true
 
 # Git LFS - Git extension for versioning large files
 [".local/bin/git-lfs"]
