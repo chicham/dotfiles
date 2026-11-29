@@ -20,11 +20,11 @@ repos:
 
 
   # Shell script formatting
-  - repo: https://github.com/jumanjihouse/pre-commit-hooks
-    rev: 3.0.0
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.14.1-1
     hooks:
       - id: shfmt
-        args: [-i, '2', -ci, -bn, -sr]
+        args: [-w, -i, '2', -ci, -bn, -sr]
 
   # Check for spelling mistakes
   - repo: https://github.com/codespell-project/codespell
