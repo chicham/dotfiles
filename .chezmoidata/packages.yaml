@@ -44,7 +44,6 @@ packages:
         - 'bun'
       casks:
         - 'font-fira-code-nerd-font'
-        - 'visual-studio-code'
         - 'google-chrome'
     modules:
       editor:
