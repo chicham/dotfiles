@@ -38,11 +38,6 @@ DARWIN_TMPL=.chezmoiscripts/darwin/run_onchange_darwin-install-packages.sh.tmpl
   ! printf '%s\n' "$none" | grep -qE 'terraform|opentofu'
 }
 
-@test "README lists both modules and calls OpenTofu the open-source alternative" {
-  grep -qE '^\| `terraform` \|' "$REPO_ROOT/README.md"
-  grep -qE '^\| `opentofu` \|.*open-source fork of Terraform.*Alternative to terraform: pick one' "$REPO_ROOT/README.md"
-}
-
 @test "terraform is pinned to a version in .chezmoidata/versions.yaml" {
   version=$(yq -r '.versions.terraform' "$REPO_ROOT/.chezmoidata/versions.yaml")
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]

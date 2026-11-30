@@ -48,7 +48,7 @@ render_linux() {
   seed_chezmoi_config "$H" "{\"modules\":$1}"
   out=$(XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
-    < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl")) \
+    < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl" | no_github)) \
     || { echo "render of the externals failed" >&2; return 1; }
   # The same sentinel as tests/externals.bats: the Linux branch rendered.
   grep -qF '[".local/bin/starship"]' <<< "$out" || { echo "externals lack starship" >&2; return 1; }
@@ -109,24 +109,16 @@ defaults() {
   grep -qxF '    __check_tool_with_configs herdr "" $managed_files' <<< "$out"
 }
 
-@test "herdr has its README and cheatsheet rows and a reference; cmux has none" {
-  grep -qF "| \`herdr\` | $(prompt_help herdr) | — |" "$REPO_ROOT/README.md"
-  grep -qF "| \`herdr\` | $(prompt_help herdr) | [herdr]($REF) |" "$REPO_ROOT/CHEATSHEET.md"
-  grep -qF 'herdrdev/herdr' "$REPO_ROOT/$REF"
-  grep -qF "| \`ghostty\` | $(prompt_help ghostty) | — |" "$REPO_ROOT/README.md"
-  [ "$(grep -cF '`cmux`' "$REPO_ROOT/README.md" "$REPO_ROOT/CHEATSHEET.md" | awk -F: '{ s += $2 } END { print s }')" -eq 0 ]
-  assert_file_absent "$REPO_ROOT/.claude/skills/artefiles/references/cmux.md"
-}
-
 @test "Zellij and cmux are named only where a stored cmux is migrated" {
   # .chezmoitemplates/modulesOfferedBefore records the modules an old config
-  # was shown, cmux included, and stays as it is. The review files at the
-  # root hold reviewers' notes, not sources.
+  # was shown, cmux included, and stays as it is. .chezmoiremove deletes the
+  # zellij files of older installs; the fork's changelog and Rex config mention
+  # it. The review files at the root hold reviewers' notes, not sources.
   run grep -rIliE 'zellij|cmux' "$REPO_ROOT" \
     --exclude-dir=.git --exclude-dir=.jj --exclude-dir=.workspaces --exclude-dir=tests \
     --exclude=CHANGELOG.md --exclude=modulesOfferedBefore \
     --exclude=.review.org --exclude=.nvim-state.org
-  [ "$(printf '%s\n' "$output" | sed "s#^$REPO_ROOT/##" | sort | tr '\n' ' ')" = ".chezmoi.toml.tmpl .chezmoitemplates/modules " ]
+  [ "$(printf '%s\n' "$output" | sed "s#^$REPO_ROOT/##" | LC_ALL=C sort | tr '\n' ' ')" = ".chezmoi.toml.tmpl .chezmoiremove .chezmoitemplates/modules docs/CHANGELOG-fork.md dot_config/rex/init.lua " ]
   if grep -rqi zellij "$REPO_ROOT/.chezmoi.toml.tmpl" "$REPO_ROOT/.chezmoitemplates/modules"; then return 1; fi
 }
 

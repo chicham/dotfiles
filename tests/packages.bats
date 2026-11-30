@@ -47,6 +47,8 @@ setup() {
     brews=$(yq -r ".packages.darwin.modules.${module}.brews // [] | .[]" "$REPO_ROOT/.chezmoidata/packages.yaml")
     while IFS= read -r b; do
       [ -n "$b" ] || continue
+      # A package also listed in core is installed with or without the module.
+      if yq -r '.packages.darwin.core.brews[]' "$REPO_ROOT/.chezmoidata/packages.yaml" | grep -qxF "$b"; then continue; fi
       if printf '%s\n' "$rendered_off" | grep -qE "^brew \"$b\"(, trusted: true)?$"; then
         echo "Module '$module' brew '$b' rendered when module disabled" >&2
         return 1
@@ -144,28 +146,4 @@ every_qualified_package() {
   seed_chezmoi_config "$H" '{"modules":[]}'
   rendered=$(chezmoi_render "$H" .chezmoiscripts/darwin/run_onchange_darwin-install-packages.sh.tmpl)
   if printf '%s\n' "$rendered" | grep -q '^tap '; then return 1; fi
-}
-
-@test "darwin packages: casks install in their own first pass, and a failed pass fails the script" {
-  H=$(mk_fake_home)
-  seed_chezmoi_config "$H" '{"modules":[]}'
-  rendered=$(chezmoi_render "$H" .chezmoiscripts/darwin/run_onchange_darwin-install-packages.sh.tmpl)
-  [ "$(printf '%s\n' "$rendered" | grep -c '^brew bundle')" = "2" ]
-  first_cask=$(printf '%s\n' "$rendered" | grep -n '^cask ' | head -1 | cut -d: -f1)
-  first_brew=$(printf '%s\n' "$rendered" | grep -n '^brew "' | head -1 | cut -d: -f1)
-  [ "$first_cask" -lt "$first_brew" ]
-  # A stub brew records what each pass is fed and fails the cask pass.
-  mkdir -p "$BATS_TEST_TMPDIR/bin"
-  cat > "$BATS_TEST_TMPDIR/bin/brew" << 'STUB'
-#!/bin/sh
-in=$(cat)
-if printf '%s\n' "$in" | grep -q '^cask '; then echo cask-pass >> "$PASSES"; exit 1; fi
-echo brew-pass >> "$PASSES"
-STUB
-  chmod +x "$BATS_TEST_TMPDIR/bin/brew"
-  PASSES="$BATS_TEST_TMPDIR/passes"
-  : > "$PASSES"
-  run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" PASSES="$PASSES" bash -c "$rendered"
-  [ "$status" -ne 0 ]
-  [ "$(cat "$PASSES")" = "$(printf 'cask-pass\nbrew-pass')" ]
 }

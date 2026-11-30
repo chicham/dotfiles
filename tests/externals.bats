@@ -3,8 +3,7 @@
 # bad arch interpolation produces dead URLs. Verify the rendered output is
 # valid TOML, has no empty interpolations, and includes every tool we expect.
 #
-# Rendering only calls api.github.com (gitHubLatestReleaseAssetURL); releases
-# hosted elsewhere are pinned in .chezmoidata/versions.yaml.
+# Rendering reaches no network: no_github stands in for the release lookups.
 
 setup() {
   load 'helpers/setup'
@@ -25,7 +24,7 @@ render_externals() {
   if ! rendered=$(XDG_CONFIG_HOME="$h/.config" HOME="$h" chezmoi execute-template \
     --config "$h/.config/chezmoi/chezmoi.toml" \
     --source "$REPO_ROOT" --destination "$h" \
-    < <(sed "${subs[@]}" "$REPO_ROOT/.chezmoiexternal.toml.tmpl") 2> "$err"); then
+    < <(sed "${subs[@]}" "$REPO_ROOT/.chezmoiexternal.toml.tmpl" | no_github) 2> "$err"); then
     cat "$err" >&2
     return 1
   fi
@@ -83,13 +82,13 @@ tomllib.loads(sys.stdin.read())
   printf '%s\n' "$rendered" | grep -qF "/releases/download/${tag}/mergiraf_"
 }
 
-@test "jj is not installed by the linux externals" {
+@test "jj is installed by the linux externals" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" "{\"modules\":$(all_modules)}"
 
   render_externals "$H"
 
-  if printf '%s\n' "$rendered" | grep -qF '".local/bin/jj"'; then return 1; fi
+  printf '%s\n' "$rendered" | grep -qF '".local/bin/jj"'
 }
 
 @test "fnm is installed on linux with no modules, from its release asset for the host arch" {
@@ -188,7 +187,7 @@ tomllib.loads(sys.stdin.read())
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" "{\"modules\":$(all_modules)}"
   linux="$BATS_TEST_TMPDIR/ext-linux.tmpl"
-  sed 's/eq .chezmoi.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl" > "$linux"
+  sed 's/eq .chezmoi.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl" | no_github > "$linux"
   render() {
     XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template "$@" \
       --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
@@ -211,7 +210,7 @@ codex_block() {
   seed_chezmoi_config "$H" "{\"modules\":$2}"
   XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
-    < <(sed -e 's/eq \.chezmoi\.os "linux"/true/' -e "s/\\.chezmoi\\.arch/\"$1\"/g" "$REPO_ROOT/.chezmoiexternal.toml.tmpl") \
+    < <(sed -e 's/eq \.chezmoi\.os "linux"/true/' -e "s/\\.chezmoi\\.arch/\"$1\"/g" "$REPO_ROOT/.chezmoiexternal.toml.tmpl" | no_github) \
     | awk '/^\[/ { on = ($0 == "[\".local/bin/codex\"]") } on'
 }
 

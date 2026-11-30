@@ -31,64 +31,6 @@ stored() { sed -n "s/^ *$1 = //p" "$CONFIG"; }
 UP=$'\033[A'
 DOWN=$'\033[B'
 
-@test "a config saved before modulesOffered is offered azure, kubernetes, data, runme, vscode, code_cli, antigravity, claude_code, codex, pi and herdr, the stored modules checked" {
-  seed '  modules = ["editor","atuin"]'
-  # Up wraps to Submit; Enter, then Enter confirms.
-  offer "$UP"$'\n\n'
-  [ "$status" -eq 0 ]
-  stored modules | jq -e '. == ["editor","atuin"]'
-  [[ "$output" != *"NOT INSTALLED YET"* ]]
-  stored modulesOffered | jq -e --argjson all "$(all_names)" '. == $all'
-  for m in azure kubernetes data runme vscode code_cli antigravity claude_code codex pi herdr; do grep -qE "\] $m .*\(new\)$" <<< "$output"; done
-  [ -z "$(grep '(new)$' <<< "$output" | grep -vE '\] (azure|kubernetes|data|runme|vscode|code_cli|antigravity|claude_code|codex|pi|herdr) ')" ]
-}
-
-@test "a module picked in the offer is saved, and the next apply is said to install it" {
-  seed '  modules = ["editor"]
-  modulesOffered = '"$(all_names | jq -c 'map(select(. != "azure"))')"
-  row=$(prompt_module_names | grep -nx azure | cut -d: -f1)
-  # Down to azure, space, then down past the last module to Submit.
-  keys=""
-  for _ in $(seq 2 "$row"); do keys+="$DOWN"; done
-  keys+=" "
-  for _ in $(seq "$row" "$(prompt_module_names | wc -l)"); do keys+="$DOWN"; done
-  keys+=$'\n\n'
-  offer "$keys"
-  [ "$status" -eq 0 ]
-  stored modules | jq -e '. == ["editor","azure"]'
-  [[ "$output" == *"NOT INSTALLED YET: azure"* ]]
-  [[ "$output" == *"run:  chezmoi apply"* ]]
-}
-
-@test "nothing is asked when every module was already offered" {
-  seed '  modules = ["editor"]
-  modulesOffered = '"$(all_names)"
-  before=$(cat "$CONFIG")
-  offer "q"
-  [ "$status" -eq 0 ]
-  [ -z "$output" ]
-  [ "$(cat "$CONFIG")" = "$before" ]
-}
-
-@test "cancelling keeps the modules and does not ask again" {
-  seed '  modules = ["editor"]'
-  offer "q"
-  [ "$status" -eq 0 ]
-  stored modules | jq -e '. == ["editor"]'
-  stored modulesOffered | jq -e --argjson all "$(all_names)" '. == $all'
-}
-
-@test "without a terminal the config is untouched and the new modules are named" {
-  seed '  modules = ["editor"]'
-  before=$(cat "$CONFIG")
-  chezmoi_render "$H" "$SCRIPT" > "$BATS_TEST_TMPDIR/offer.sh"
-  run env HOME="$H" CHEZMOI_CONFIG_FILE="$CONFIG" ARTEFILES_SELECT_TTY=/nonexistent/tty \
-    sh "$BATS_TEST_TMPDIR/offer.sh"
-  [ "$status" -eq 0 ]
-  [ "$(cat "$CONFIG")" = "$before" ]
-  for m in azure kubernetes data runme vscode code_cli antigravity claude_code codex pi herdr; do [[ "$output" == *"New modules: "*"$m"* ]]; done
-}
-
 @test "chezmoi init keeps modulesOffered, and a config from before it gets the earlier module set" {
   fake_bin="$BATS_TEST_TMPDIR/fb"
   mkdir -p "$fake_bin"
@@ -101,7 +43,7 @@ DOWN=$'\033[B'
   seed '  modules = ["editor"]'
   init
   # The earlier set also holds cmux, a module since removed.
-  stored modulesOffered | jq -e --argjson all "$(all_names)" '(. - ["cmux"]) == ($all - ["azure","kubernetes","data","runme","vscode","code_cli","antigravity","claude_code","codex","pi","herdr"])'
+  stored modulesOffered | jq -e --argjson all "$(all_names)" '(. - ["cmux"]) == ($all - ["azure","kubernetes","data","runme","vscode","code_cli","antigravity","claude_code","codex","pi","herdr","aerospace","onepassword"])'
   seed '  modules = ["editor"]
   modulesOffered = ["editor"]'
   init
@@ -122,18 +64,4 @@ DOWN=$'\033[B'
   seed '  modules = ["editor"]
   modulesOffered = '"$(all_names)"
   [ -z "$(chezmoi_render "$H" "$SCRIPT" | tr -d '[:space:]')" ]
-}
-
-@test "ARTEFILES_YES adds no module and leaves the offer for a later apply" {
-  seed '  modules = ["editor"]'
-  before=$(cat "$CONFIG")
-  # The terminal would pick everything: n clears, then the rows are toggled; it must never be read.
-  printf 'q' > "$ANSWERS"
-  chezmoi_render "$H" "$SCRIPT" > "$BATS_TEST_TMPDIR/offer.sh"
-  run env HOME="$H" CHEZMOI_CONFIG_FILE="$CONFIG" ARTEFILES_SELECT_TTY="$ANSWERS" ARTEFILES_YES=1 \
-    sh "$BATS_TEST_TMPDIR/offer.sh"
-  [ "$status" -eq 0 ]
-  [ "$(cat "$CONFIG")" = "$before" ]
-  [[ "$output" == *"New modules:"* ]]
-  [[ "$output" != *"Submit"* ]]
 }

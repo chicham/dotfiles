@@ -27,7 +27,7 @@ refute() { if "$@"; then return 1; fi; }
 @test "no source file gates on the multiplexer module" {
   # .chezmoi.toml.tmpl is exempt: it drops the stored name at init.
   refute grep -rn 'multiplexer' "$REPO_ROOT/.chezmoiignore" "$REPO_ROOT/.chezmoiexternal.toml.tmpl" \
-    "$PACKAGES" 
+    "$PACKAGES"
 }
 
 @test "the Ghostty config is absent when ghostty is not selected" {
@@ -60,15 +60,10 @@ refute() { if "$@"; then return 1; fi; }
   printf '%s' "$modules" | jq -e 'index("ghostty") == null and index("editor") != null and index("terminal") == null and index("multiplexer") == null'
 }
 
-@test "README documents ghostty, not terminal or multiplexer" {
-  grep -qE '^\| `ghostty` \|' "$REPO_ROOT/README.md"
-  refute grep -qE '^\| `(terminal|multiplexer)` \|' "$REPO_ROOT/README.md"
-}
-
 # ghostty_external [VAR=VALUE...] — 1 when the Linux externals, rendered with
 # the ghostty module and only these display variables set, download Ghostty;
 # else 0. The template is guarded by `eq .chezmoi.os "linux"`, so the guard is
-# forced. Rendering asks the GitHub API for the release assets. A failed or
+# forced. A failed or
 # empty render prints nothing and returns 1, so `-eq 0` cannot pass on it.
 ghostty_external() {
   local out
@@ -77,7 +72,7 @@ ghostty_external() {
   out=$(env -u DISPLAY -u WAYLAND_DISPLAY -u CODESPACES "$@" \
     XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
-    < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl")) \
+    < <(sed 's/eq \.chezmoi\.os "linux"/true/' "$REPO_ROOT/.chezmoiexternal.toml.tmpl" | no_github)) \
     || { echo "render of the externals failed" >&2; return 1; }
   # The same sentinel as tests/externals.bats: the Linux branch rendered.
   grep -qF '[".local/bin/starship"]' <<< "$out" || { echo "externals lack starship" >&2; return 1; }

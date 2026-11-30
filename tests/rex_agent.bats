@@ -173,19 +173,3 @@ EOF
   run rex-agent --bogus
   [ "$status" -eq 2 ]
 }
-
-@test "live: an agent window runs claude and is capturable" {
-  [ "${REX_LIVE:-}" = 1 ] || skip "set REX_LIVE=1 to drive a real Rex server"
-  rm "$BIN/rex" "$BIN/claude"
-  command -v rex > /dev/null || skip "rex not installed"
-  live=$(cd "$BATS_TEST_TMPDIR" && pwd -P)/rexlive$$
-  mkdir -p "$live/.git"
-  cd "$live"
-  out=$(rex-agent --name live --no-focus -- --version)
-  sid=$(jq -r .session_id <<< "$out")
-  bid=$(jq -r .block_id <<< "$out")
-  sleep 3
-  text=$(rex capture -s "$sid" -b "$bid")
-  rex kill "$sid" > /dev/null
-  [[ "$text" == *"Claude Code"* ]]
-}

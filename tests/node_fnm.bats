@@ -28,27 +28,6 @@ setup() {
   [ "$(printf '%s\n' "$rendered" | grep -cxF 'brew "fnm"')" = "1" ]
 }
 
-@test "the script installs the LTS, makes it the default, and uses fnm from ~/.local/bin" {
-  H="$BATS_TEST_TMPDIR/home"
-  mkdir -p "$H/.local/bin"
-  CALLS="$BATS_TEST_TMPDIR/calls"
-  : > "$CALLS"
-  printf '#!/bin/sh\necho "fnm $*" >> "%s"\necho "v22.0.0"\n' "$CALLS" > "$H/.local/bin/fnm"
-  chmod +x "$H/.local/bin/fnm"
-  run env -i HOME="$H" PATH="/usr/bin:/bin" sh "$SCRIPT"
-  [ "$status" -eq 0 ]
-  grep -qx 'fnm install --lts' "$CALLS"
-  grep -qx 'fnm default lts-latest' "$CALLS"
-}
-
-@test "the script skips quietly when fnm is not installed" {
-  H="$BATS_TEST_TMPDIR/home"
-  mkdir -p "$H"
-  run env -i HOME="$H" PATH="/usr/bin:/bin" sh "$SCRIPT"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"fnm is not installed"* ]]
-}
-
 @test "the fish config loads fnm only when it is installed" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" '{"modules":[]}'

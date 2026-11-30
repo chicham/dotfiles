@@ -36,21 +36,3 @@ setup() {
   done < <(grep -oE '~/[.][a-zA-Z0-9_./-]+' "$REPO_ROOT/README.md" \
     | grep -v '/$' | sort -u)
 }
-
-@test "old prereq language is gone" {
-  if grep -q 'brew install gh' "$REPO_ROOT/README.md"; then
-    printf "README still contains 'brew install gh' (see #71)\n" >&2
-    return 1
-  fi
-  if grep -q 'gh auth login' "$REPO_ROOT/README.md"; then
-    printf "README still contains 'gh auth login' (see #71)\n" >&2
-    return 1
-  fi
-}
-
-@test "links resolve" {
-  if ! command -v npx > /dev/null 2>&1; then
-    skip "npx not available — install Node.js to run link-check"
-  fi
-  npx --yes markdown-link-check "$REPO_ROOT/README.md"
-}

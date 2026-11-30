@@ -89,14 +89,23 @@ chezmoi_managed_with_scripts() {
     --exclude=externals "$@"
 }
 
+# no_github [FILE] — the template FILE (or stdin) with its GitHub release
+# lookups replaced by literals, so that rendering never reaches GitHub. An asset
+# URL keeps the repository and the asset pattern:
+# https://github.com/<owner/repo>/releases/download/stub/<pattern>.
+no_github() {
+  sed -E -e 's|gitHubLatestReleaseAssetURL ("[^"]+")|printf "https://github.com/%s/releases/download/stub/%s" \1|g' \
+    -e 's|\(gitHubLatestRelease "[^"]+"\)\.TagName|"v0.0.0"|g' "$@"
+}
+
 # Render a source file's template to stdout. The seeded config at H must
 # already exist (call seed_chezmoi_config first).
 chezmoi_render() {
   local h="$1" file="$2"
-  XDG_CONFIG_HOME="$h/.config" HOME="$h" chezmoi execute-template \
-    --config "$h/.config/chezmoi/chezmoi.toml" \
-    --source "$REPO_ROOT" --destination "$h" \
-    < "$REPO_ROOT/$file"
+  no_github "$REPO_ROOT/$file" \
+    | XDG_CONFIG_HOME="$h/.config" HOME="$h" chezmoi execute-template \
+      --config "$h/.config/chezmoi/chezmoi.toml" \
+      --source "$REPO_ROOT" --destination "$h"
 }
 
 # The init prompt choices are declared one per line in .chezmoi.toml.tmpl as
@@ -124,4 +133,17 @@ prompt_pairs() {
   # shellcheck disable=SC2016 # the pattern matches a literal `$pairs`
   sed -nE 's/^# \[\[ \$pairs := list (.*) \]\] #$/\1/p' "$REPO_ROOT/.chezmoi.toml.tmpl" \
     | grep -oE '"[a-z_]+" "[a-z_]+"' | tr -d '"'
+}
+
+# render_os OS H FILE — render the template FILE (relative to REPO_ROOT, or
+# absolute) as OS (darwin or linux) with the config of the fake home H.
+# `.chezmoi.os` cannot be overridden, so it is replaced by a literal.
+render_os() {
+  local os="$1" h="$2" file="$3"
+  [[ $file == /* ]] || file="$REPO_ROOT/$file"
+  sed -E "s/\.chezmoi\.os([^A-Za-z]|$)/\"$os\"\1/g" "$file" \
+    | no_github \
+    | XDG_CONFIG_HOME="$h/.config" HOME="$h" chezmoi execute-template \
+      --config "$h/.config/chezmoi/chezmoi.toml" \
+      --source "$REPO_ROOT" --destination "$h"
 }

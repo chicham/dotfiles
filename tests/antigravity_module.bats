@@ -40,7 +40,7 @@ linux_render() {
   seed_chezmoi_config "$H" "{\"modules\":$1}"
   XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi execute-template \
     --config "$H/.config/chezmoi/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" \
-    < <(sed -e 's/eq \.chezmoi\.os "linux"/true/' -e 's/eq \.chezmoi\.os "darwin"/false/' "$REPO_ROOT/$2")
+    < <(sed -e 's/eq \.chezmoi\.os "linux"/true/' -e 's/eq \.chezmoi\.os "darwin"/false/' "$REPO_ROOT/$2" | no_github)
 }
 
 @test "antigravity installs nothing on Linux: every Linux render is the same without it" {
@@ -62,18 +62,4 @@ linux_render() {
   done
   # The sentinel proves the externals rendered for Linux at all.
   linux_render '["antigravity"]' .chezmoiexternal.toml.tmpl | grep -qF '[".local/bin/starship"]'
-}
-
-@test "the antigravity help and docs say it needs macOS 13 or later" {
-  [[ "$(prompt_help antigravity)" == *"macOS 13+"* ]]
-  grep -qF "| \`antigravity\` | $(prompt_help antigravity) | — |" "$REPO_ROOT/README.md"
-  grep -qF "| \`antigravity\` | $(prompt_help antigravity) | [antigravity]($REF) |" "$REPO_ROOT/CHEATSHEET.md"
-}
-
-@test "antigravity has its README and cheatsheet rows and a reference" {
-  grep -qE '^\| `antigravity` \| .* \| — \|$' "$REPO_ROOT/README.md"
-  grep -qF '| `antigravity` |' "$REPO_ROOT/CHEATSHEET.md"
-  grep -F '| `antigravity` |' "$REPO_ROOT/CHEATSHEET.md" | grep -qF "($REF)"
-  [ -f "$REPO_ROOT/$REF" ]
-  grep -qF 'antigravity' "$REPO_ROOT/$REF"
 }

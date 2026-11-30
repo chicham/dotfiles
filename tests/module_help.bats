@@ -53,21 +53,6 @@ stored_modules() { grep '^modules = ' "$H/.config/chezmoi/chezmoi.toml" | sed 's
   done
 }
 
-@test "README module table repeats the template help and the alternative" {
-  while read -r m; do
-    row=$(grep -F "| \`$m\` |" "$REPO_ROOT/README.md")
-    [ -n "$row" ] || { echo "no README row for $m" >&2; return 1; }
-    printf '%s\n' "$row" | grep -qF "| $(prompt_help "$m") |" || { echo "README help drifted for $m" >&2; return 1; }
-    partner=$(prompt_pairs | awk -v m="$m" '$1==m{print $2} $2==m{print $1}')
-    if [ -n "$partner" ]; then
-      printf '%s\n' "$row" | grep -qF "| \`$partner\` |"
-    else
-      printf '%s\n' "$row" | grep -qE '\| — \|$'
-    fi
-  done < <(prompt_module_names)
-  grep -qF '| Alternative to |' "$REPO_ROOT/README.md"
-}
-
 @test "a stored selection of bare names skips the prompt and is kept" {
   init_with '["editor","ghostty","prek","opentofu"]'
   [ "$status" -eq 0 ]

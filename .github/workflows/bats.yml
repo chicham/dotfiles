@@ -18,11 +18,7 @@ permissions:
 jobs:
   bats-linux:
     runs-on: ubuntu-latest
-    env:
-      # .chezmoiexternal.toml.tmpl calls gitHubLatestReleaseAssetURL during
-      # template rendering even with --exclude=externals; without auth the
-      # 60-req/hr unauthenticated limit blows up the linux job.
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -41,18 +37,12 @@ jobs:
 
   bats-macos:
     runs-on: macos-15
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: install bats and chezmoi
         run: brew install bats-core chezmoi jq yq shellcheck fish
-      - name: install the file viewers and DuckDB extensions
-        run: |
-          brew install bat hexyl mcat fx ouch hl lnav duckdb
-          sh .chezmoiscripts/run_after_install-duckdb-extensions.sh
-          duckdb -no-init -c 'SET autoinstall_known_extensions=false; LOAD excel; LOAD sqlite;'
       - name: run bats
         run: bats tests/

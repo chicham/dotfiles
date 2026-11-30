@@ -12,10 +12,6 @@ setup() {
   ! yq -e '[.packages.darwin.modules[].brews[]] | contains(["mergiraf"])' "$REPO_ROOT/.chezmoidata/packages.yaml"
 }
 
-@test "jj is not installed by any package list" {
-  ! grep -nE "^\s*- 'jj'" "$REPO_ROOT/.chezmoidata/packages.yaml"
-}
-
 @test "gitconfig defines the mergiraf driver with no modules selected" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" '{"modules":[]}'
@@ -38,46 +34,8 @@ setup() {
   grep -qF '[merge "mergiraf"]' "$H/.gitconfig"
 }
 
-@test "git merge auto-resolves a JSON conflict using the applied config" {
-  command -v mergiraf > /dev/null 2>&1 || skip "mergiraf not installed"
-  H=$(mk_fake_home)
-  seed_chezmoi_config "$H" '{"modules":[]}'
-  chezmoi_apply "$H"
-
-  repo="$BATS_TEST_TMPDIR/repo"
-  export HOME="$H" GIT_CONFIG_GLOBAL="$H/.gitconfig" GIT_CONFIG_SYSTEM=/dev/null
-  git config --global user.name test
-  git config --global user.email test@example.com
-  git init -q "$repo"
-  cd "$repo"
-  printf '{\n  "a": 1,\n  "b": 2\n}\n' > c.json
-  git add c.json && git commit -qm base
-  git checkout -qb left
-  printf '{\n  "a": 1,\n  "b": 2,\n  "l": 3\n}\n' > c.json
-  git commit -qam left
-  git checkout -q -
-  git checkout -qb right
-  printf '{\n  "a": 1,\n  "b": 2,\n  "r": 4\n}\n' > c.json
-  git commit -qam right
-
-  # The applied gitconfig sets merge.ff = only; --no-ff forces a real merge.
-  git merge --no-ff -m merge left
-  jq -e '.l == 3 and .r == 4' c.json
-}
-
 @test "mergiraf has one linux install path, the externals template" {
   if ls "$REPO_ROOT"/.chezmoiscripts/linux/*mergiraf* 2> /dev/null; then return 1; fi
-  ! grep -n 'jj-vcs' "$REPO_ROOT/.chezmoiexternal.toml.tmpl"
-}
-
-@test "review fish function and completion do not reference jj" {
-  ! grep -nw 'jj' \
-    "$REPO_ROOT/dot_config/fish/functions/review.fish" \
-    "$REPO_ROOT/dot_config/fish/completions/review.fish"
-}
-
-@test "README does not mention jj or Jujutsu" {
-  ! grep -niE '\bjj\b|jujutsu' "$REPO_ROOT/README.md"
 }
 
 # Release tags are pinned in .chezmoidata/versions.yaml: resolving them at

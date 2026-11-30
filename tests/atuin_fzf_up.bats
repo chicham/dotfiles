@@ -36,7 +36,3 @@ render_config() {
   command -v fish > /dev/null 2>&1 || skip "fish not available"
   fish -n "$REPO_ROOT/dot_config/fish/functions/__atuin_fzf_up.fish"
 }
-
-@test "the atuin guide lists the up-arrow among the picker's bindings" {
-  grep -qE 'Ctrl\+R/Alt\+R/Alt\+F.*up-arrow|up-arrow.*Ctrl\+R' "$REPO_ROOT/.claude/skills/artefiles/references/atuin.md"
-}

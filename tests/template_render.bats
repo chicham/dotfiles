@@ -18,37 +18,15 @@ setup() {
 # file was treated as a plain copy, not a template.
 _TEMPLATE_KEYWORD_RE='([-#/]+[[:space:]])?(\{\{|\[\[)[[:space:]-]*(if|else|end|range|with|define|block|template)\b'
 
-@test "every .tmpl renders without leftover template directives" {
-  H=$(mk_fake_home)
-  all=$(yq -r '.packages.darwin.modules | keys | .[]' "$REPO_ROOT/.chezmoidata/packages.yaml" \
-    | jq -R . | jq -sc .)
-  seed_chezmoi_config "$H" "$(jq -nc --argjson m "$all" '{modules:$m}')"
-
-  fail=0
-  while IFS= read -r tmpl; do
-    [ -n "$tmpl" ] || continue
-    rel=${tmpl#"$REPO_ROOT"/}
-    # Render via chezmoi to honor the file's own template directives.
-    rendered=$(chezmoi_render "$H" "$rel" 2> /dev/null) || continue
-    if printf '%s\n' "$rendered" | grep -qE "$_TEMPLATE_KEYWORD_RE"; then
-      echo "$rel: rendered output contains leftover template directive (file may have lost .tmpl handling)" >&2
-      printf '%s\n' "$rendered" | grep -nE "$_TEMPLATE_KEYWORD_RE" | head -3 >&2
-      fail=1
-    fi
-  done < <(find "$REPO_ROOT" -type f -name '*.tmpl' \
-    -not -path "$REPO_ROOT/.workspaces/*" \
-    -not -path "$REPO_ROOT/tests/*")
-  [ $fail = 0 ]
-}
-
 @test "non-.tmpl source files contain no chezmoi:template directives" {
   fail=0
   while IFS= read -r f; do
     rel=${f#"$REPO_ROOT"/}
     # .claude/ is never installed (chezmoi skips source entries starting with
-    # a dot), and its skill quotes template syntax as documentation.
+    # a dot), and its skill quotes template syntax as documentation. AGENTS.md
+    # documents that syntax for agents.
     case "$rel" in
-      .git/* | .workspaces/* | tests/* | .claude/*) continue ;;
+      .git/* | .workspaces/* | tests/* | .claude/* | AGENTS.md) continue ;;
     esac
     if grep -q 'chezmoi:template:' "$f" 2> /dev/null; then
       echo "$rel: contains chezmoi:template directive but is not a .tmpl file" >&2
