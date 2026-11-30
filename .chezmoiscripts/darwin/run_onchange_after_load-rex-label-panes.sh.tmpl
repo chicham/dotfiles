@@ -2,7 +2,7 @@
 set -eu
 
 # Reload the agent whenever the plist or the script it runs changes.
-# plist: {{ include "Library/LaunchAgents/local.rex.label-panes.plist.tmpl" | sha256sum }}
+# plist: {{ include "private_Library/LaunchAgents/local.rex.label-panes.plist.tmpl" | sha256sum }}
 # script: {{ include "dot_config/rex/scripts/label-panes.lua" | sha256sum }}
 
 label="local.rex.label-panes"
