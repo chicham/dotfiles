@@ -416,7 +416,7 @@ end
 function __jj_mm_explain --argument-names rule repo
     switch $rule
         case mm_on_wip
-            echo "on or above wip. Nothing sits there: wip is rebuilt by jj wip, deploy, sync and land. Move any edit into my arm
+            echo "on or above wip. Nothing sits there: wip is rebuilt by jj wip, sync and land. Move any edit into my arm
   (jj -R $repo squash --into <my tip>), then jj -R $repo new <my tip>.
   New arms start from main: jj -R $repo new main"
         case mm_merges
@@ -458,7 +458,7 @@ function __jj_mm_not_wip --argument-names repo sub
     # A revset jj rejects makes the command itself fail, so an evaluation error is no block.
     set -l hits (__jj_mm_revs $repo "(("(string join ') | (' -- $revs)")) & wip_area()"); or return 0
     set -q hits[1]; or return 0
-    __jj_mm_block "jj $sub $revs puts @ on wip. Scratch work on wip goes stale on every rebuild (any peer's deploy, sync or land), and it can no longer be absorbed into peer arms: absorb, rebase and squash only rewrite my own arm." \
+    __jj_mm_block "jj $sub $revs puts @ on wip. Scratch work on wip goes stale on every rebuild (any peer's jj wip, sync or land), and it can no longer be absorbed into peer arms: absorb, rebase and squash only rewrite my own arm." \
         "  fix: to resolve a conflict with another arm, rebase my own arm onto that arm's tip in my workspace:" \
         "    jj -R $repo rebase -s 'roots(chain(@))' -o <other arm tip>, resolve, then commit." \
         "  read-only is fine: jj -R $repo log -r wip, jj -R $repo diff -r wip"

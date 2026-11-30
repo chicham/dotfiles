@@ -2,12 +2,12 @@ function deploy --description 'Merge the deployed arms into a deploy merge and p
     # Single source of truth; the jj `deploy` alias delegates here (see
     # ~/.config/jj/config.toml).
     # Usage: deploy [--all] [--strict] [--no-push] [--remote NAME] [--drop NAME]... [WORKSPACE...]
-    #   First rebuilds wip, the local merge of every arm tip (see `jj wip`). Then builds the
-    #   deploy merge: an empty `chore: wip megamerge` commit whose parents are the deployed
-    #   arm tips (a subset of wip's) plus main, conflict-free. It is never wip itself. A push
+    #   Builds the deploy merge: an empty `chore: wip megamerge` commit whose parents are the
+    #   deployed arm tips plus main, conflict-free. It never moves or rewires wip, the
+    #   local merge of every arm tip that `jj wip` alone manages. A push
     #   points the bookmark named like the remote at it, tracks it on that remote and pushes it
     #   alone; a failed push puts the bookmark back. --no-push gates the deploy merge, discards
-    #   it and moves no bookmark but wip. Remote: --remote, else $JJ_DEPLOY_REMOTE, else the
+    #   it and moves no bookmark. Remote: --remote, else $JJ_DEPLOY_REMOTE, else the
     #   only git remote other than origin; origin, git, main and wip are refused.
     # Deploys are additive. The deployed set is what the remote's bookmark holds: the arms that
     # extend it, at their current tips. To it a bare `deploy` adds the arm of the workspace it
@@ -84,8 +84,6 @@ function __deploy_run --argument-names remote strict no_push
         printf '    %s\n' $copies >&2
         return 1
     end
-
-    __jj_wip_rebuild; or return
 
     # The arms already deployed, read from what the remote's bookmark holds (the local one, which
     # follows rewrites; the remote's copy in a clone that has none): whatever shape that commit

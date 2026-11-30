@@ -70,7 +70,7 @@ prek = ["util", "exec", "--", "fish", "-c", "jj-prek $argv", "--"]
 # Usage: `jj push -b NAME [--remote NAME]`. Logic: jj-push.fish.
 push = ["util", "exec", "--", "fish", "-c", "jj-push $argv", "--"]
 
-# Rebuild wip, then deploy the arms that pass their own gate: each arm is gated and tried
+# Deploy the arms that pass their own gate: each arm is gated and tried
 # against main plus the merge so far (oldest first); an arm that fails or conflicts is left out
 # and named. The rest and main become the deploy merge, a commit of its own (never wip), gated
 # (no conflict, arm tips or main as parents, no other merge); the bookmark named like the
@@ -85,7 +85,7 @@ push = ["util", "exec", "--", "fish", "-c", "jj-push $argv", "--"]
 deploy = ["util", "exec", "--", "fish", "-c", "deploy $argv", "--"]
 
 # Local only: rebuild wip as the merge of every arm tip (plus main unless a tip contains it).
-# Arms that change the same lines leave wip conflicted. deploy, sync and land run it too.
+# Arms that change the same lines leave wip conflicted. sync and land run it too.
 # Logic: ~/.config/fish/functions/jj-wip.fish.
 wip = ["util", "exec", "--", "fish", "-c", "jj-wip", "--"]
 

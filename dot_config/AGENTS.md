@@ -21,7 +21,7 @@ Invariants: they hold even when no skill is loaded. Procedure lives in the skill
 - **Nobody owns the root.** Work in your own workspace under `<repo>/.workspaces/` (`/jj` start).
   The repo root is read-only. Leave changes in the working copy, and never discard them.
 - **One workspace = one arm**: a linear chain on `main`. `wip` merges every arm tip (plus `main`), is local
-  and may hold conflicts; `jj wip` rebuilds it (runs unasked), as do deploy, sync and land. Each deploy
+  and may hold conflicts; `jj wip` rebuilds it (runs unasked), as do sync and land. Each deploy
   bookmark holds its own conflict-free merge of a subset of the arms, and only `jj deploy` moves it (ask
   first, it pushes). Never build merges by hand.
 - **Resolve a conflict between arms in your own workspace.** Rebase your arm onto the other arm's tip and
