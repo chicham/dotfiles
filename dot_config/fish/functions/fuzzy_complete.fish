@@ -116,11 +116,11 @@ function fuzzy_complete --description 'Tab completion picker backed by fzf'
         set extra_opts --no-sort -i
         set extend_opts --whole
     end
-    # fzf's extended syntax reads a leading '!' as negation and a trailing
-    # '$' as a suffix anchor, and has no escape for either, so a token like
-    # `!foo` or `foo$` would filter out its own candidates. Plain fuzzy
-    # matching keeps them literal.
-    if string match -qr '^!|\$$' -- $token
+    # fzf's extended syntax reads a term starting with ! ' or ^, or ending
+    # with $, as a search operator and has no escape for it, so such a token
+    # would filter out its own candidates. Plain fuzzy matching keeps it
+    # literal.
+    if string match -qr '^[!\'^]|\$$' -- $token
         set -a extra_opts --no-extended
     end
     # fzf's search is off for queries it cannot match literally (see

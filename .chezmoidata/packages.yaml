@@ -2,11 +2,13 @@ vscode:
   extensions:
     - 'Catppuccin.catppuccin-vsc'
     - 'Catppuccin.catppuccin-vsc-icons'
-    - 'ms-python.python'
-    - 'ms-python.vscode-pylance'
-    - 'charliermarsh.ruff'
     - 'mkhl.direnv'
-  modules: {}
+  modules:
+    python_dev:
+      extensions:
+        - 'ms-python.python'
+        - 'ms-python.vscode-pylance'
+        - 'charliermarsh.ruff'
 
 packages:
   darwin:
@@ -15,12 +17,10 @@ packages:
         - 'fish'
         - 'starship'
         - 'git'
-        - 'bat'
-        - 'eza'
-        - 'fd'
-        - 'fzf'
-        - 'ripgrep'
-        - 'zoxide'
+        - 'gh'
+        - 'mergiraf'
+        - 'uv'
+        - 'fnm'
         - 'chafa'
         - 'hexyl'
         - 'mcat'
@@ -29,18 +29,6 @@ packages:
         - 'hl'
         - 'lnav'
         - 'duckdb'
-        - 'rip2'
-        - 'dust'
-        - 'dysk'
-        - 'procs'
-        - 'sd'
-        - 'choose-rust'
-        - 'hyperfine'
-        - 'bottom'
-        - 'direnv'
-        - 'uv'
-        - 'rust'
-        - 'gh'
         - 'bun'
       casks:
         - 'font-fira-code-nerd-font'
@@ -50,19 +38,51 @@ packages:
         brews:
           - 'neovim'
         casks: []
-      terminal:
+      shell_tools:
+        brews:
+          - 'bat'
+          - 'eza'
+          - 'fd'
+          - 'fzf'
+          - 'ripgrep'
+          - 'zoxide'
+          - 'direnv'
+        casks: []
+      cli_extras:
+        brews:
+          - 'rip2'
+          - 'dust'
+          - 'dysk'
+          - 'procs'
+          - 'sd'
+          - 'choose-rust'
+          - 'hyperfine'
+          - 'bottom'
+        casks: []
+      rust:
+        brews:
+          - 'rust'
+        casks: []
+      review:
+        brews:
+          - 'tuicr'
+        casks: []
+      ghostty:
         brews: []
         casks:
           - 'ghostty'
+      herdr:
+        brews:
+          - 'herdr'
+        casks: []
       git_advanced:
         brews:
           - 'jj'
-          - 'mergiraf'
           - 'difftastic'
           - 'git-cliff'
           - 'git-lfs'
           - 'git-extras'
-          - 'tuicr'
+          - 'lazygit'
         casks: []
       atuin:
         brews:
@@ -71,13 +91,60 @@ packages:
       python_dev:
         brews: []
         casks: []
+      vscode:
+        brews: []
+        casks:
+          - 'visual-studio-code'
+      code_cli:
+        brews: []
+        casks: []
+      antigravity:
+        brews: []
+        casks:
+          - 'antigravity'
+      claude_code:
+        brews: []
+        casks: []
+      codex:
+        brews: []
+        casks:
+          - 'codex'
+      pi:
+        brews: []
+        casks: []
+      pre_commit:
+        brews: []
+        casks: []
+      prek:
+        brews: []
+        casks: []
       gcloud:
         brews: []
         casks:
           - 'gcloud-cli'
-      colima:
+      kubernetes:
+        brews:
+          - 'kubernetes-cli'
+          - 'k9s'
+        casks: []
+      data:
+        brews:
+          - 'duckdb'
+        casks: []
+      runme:
+        brews:
+          - 'runme'
+        casks: []
+      azure:
+        brews: []
+        casks:
+          - 'azure-cli'
+      containers:
         brews:
           - 'colima'
+          - 'docker'
+          - 'docker-buildx'
+          - 'lazydocker'
         casks: []
       aerospace:
         brews: []
@@ -88,3 +155,13 @@ packages:
         casks:
           - '1password'
           - '1password-cli'
+      terraform:
+        taps:
+          - 'hashicorp/tap'
+        brews:
+          - 'hashicorp/tap/terraform'
+        casks: []
+      opentofu:
+        brews:
+          - 'opentofu'
+        casks: []

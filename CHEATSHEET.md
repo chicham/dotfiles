@@ -1,406 +1,155 @@
 # Artefiles Cheatsheet
 
-This cheatsheet provides quick reference for common commands and workflows. For detailed documentation, see the [README.md](README.md).
-
-## Table of Contents
-
-- [Environment Setup](#environment-setup)
-- [Chezmoi](#chezmoi)
-- [Core Tools](#core-tools)
-- [Terminal & Shell](#terminal--shell)
-- [Git & Version Control](#git--version-control)
-- [Remote Server Operations](#remote-server-operations)
-- [Python Development](#python-development)
-- [System Health & Diagnostics](#system-health--diagnostics)
-- [Ghostty Terminal](#ghostty-terminal)
-- [Testing & Development](#testing--development)
-
-## Environment Setup
-
-### Configuration Structure
-
-```
-~/.config/
-  ├── fish/            # Shell configuration
-  │   ├── config.fish  # Main shell configuration
-  │   ├── aliases.fish # Shell aliases and functions
-  │   └── functions/   # Custom fish functions
-  ├── nvim/            # Editor configuration
-  ├── direnv/          # Environment management
-  ├── bat/             # Syntax highlighting
-  └── starship.toml    # Prompt configuration
-
-~/.ssh/config          # SSH configuration
-~/.config/ghostty/config # Terminal configuration
-~/.gitconfig          # Git configuration
-```
+Quick reference for chezmoi and for testing artefiles. How to use each tool,
+module by module, is in the [artefiles skill](.claude/skills/artefiles/SKILL.md)
+references below; Claude Code reads the same files.
 
 ## Chezmoi
 
 | Task | Command |
 |------|---------|
-| Status | `chezmoi status` |
+| Status | `chezmoi status --exclude=scripts,externals` |
 | Diff | `chezmoi diff` |
 | Edit a file | `chezmoi edit ~/.config/fish/config.fish` |
 | Apply changes | `chezmoi apply` |
 | Update from repo | `chezmoi update` |
+| Change modules | `chezmoi init --prompt && chezmoi apply` |
+| Health check | `dotfiles_doctor` |
+
+### Chezmoi workflows
+
+The README runs the everyday ones: [check, edit, update, change modules](README.md#using-chezmoi) and [publish](README.md#make-it-yours). The rest:
+
+Check chezmoi itself for common problems (read-only):
+```sh {"name":"chezmoi-doctor","interactive":"false","tag":"check"}
+chezmoi doctor
+```
+
+Track a new file from your home directory:
+```sh {"name":"chezmoi-add","excludeFromRunAll":"true"}
+export FILE="$HOME/.config/gh/config.yml"
+chezmoi add "$FILE"
+```
+
+Merge edits made to a file in your home directory with its source, in a merge tool:
+```sh {"name":"chezmoi-merge","excludeFromRunAll":"true"}
+export FILE="$HOME/.config/fish/config.fish"
+chezmoi merge "$FILE"
+```
+
+Preview an update: pull the repo, then show what `chezmoi apply` would change, without applying:
+```sh {"name":"chezmoi-update-preview","excludeFromRunAll":"true"}
+chezmoi git -- pull --autostash --rebase
+chezmoi diff --no-pager
+```
+
+Reset one file to its managed version, overwriting your local edits:
+```sh {"name":"chezmoi-reset-file","excludeFromRunAll":"true"}
+export FILE="$HOME/.config/fish/config.fish"
+chezmoi apply --force "$FILE"
+```
 
 ### Remove All Chezmoi-Managed Files (Danger)
 
 Review first:
-```bash
+```bash {"name":"chezmoi-list-managed","interactive":"false","tag":"check"}
 chezmoi managed -p absolute
 ```
 
 Remove all managed files, then remove chezmoi state/source:
-```bash
+```bash {"name":"chezmoi-destroy","excludeFromRunAll":"true"}
 chezmoi managed -p absolute -0 | xargs -0 chezmoi destroy --force
 chezmoi purge --force
 ```
 
-### Core Tools
+## Default shell
 
-| Tool | Description | Usage |
-|------|-------------|-------|
-| [Fish Shell](https://fishshell.com/) | Modern shell | Intelligent autosuggestions and syntax highlighting |
-| [Starship](https://starship.rs/) | Shell prompt | Fast, informative prompt with Git integration |
-| [Neovim](https://neovim.io/) | Text editor | Modern Vim with better defaults |
-| [bat](https://github.com/sharkdp/bat) | Cat replacement | Syntax highlighting for file viewing |
-| [eza](https://github.com/eza-community/eza) | ls replacement | Improved file listing with Git integration |
-| [zoxide](https://github.com/ajeetdsouza/zoxide) | cd replacement | Smart directory navigation |
-| [fzf](https://github.com/junegunn/fzf) | Fuzzy finder | Interactive filtering for files and history |
-| [uv](https://github.com/astral-sh/uv) | Python package manager | Fast package installation and environment management |
-| [direnv](https://direnv.net/) | Environment manager | Per-directory environment variables |
-| [atuin](https://github.com/atuinsh/atuin) | Shell history | Searchable, syncable shell history |
+If you declined the installer's offer to make fish your default shell:
 
-### Post-Installation Steps
-
-1. Shell History Sync (atuin):
-   ```bash
-   atuin register     # Create new account
-   atuin login        # Login to existing account
-   atuin import auto  # Import existing shell history
-   ```
-
-2. Git Configuration:
-   - Edit configuration: `chezmoi edit ~/.gitconfig`
-   - Set commit signing: `git config --global commit.gpgsign true`
-   - Configure user info: `git config --global user.name "Your Name"`
-
-3. Cloud Tools:
-   - Google Cloud SDK: `gcloud init` and `gcloud auth login`
-   - Set default project: `gcloud config set project PROJECT_ID`
-   - Install components: `gcloud components install kubectl`
-
-## Terminal & Shell
-
-| Task | Command |
-|------|---------|
-| List files with details | `ll` (alias for `eza -lh --group-directories-first`) |
-| View file with syntax highlighting | `cat file.py` (uses `bat`) |
-| Change directory with history | `cd` (uses `zoxide` for smart navigation) |
-| Find files by name | `fd pattern` |
-| Fuzzy find files | `fzf` |
-| Tab completion picker | `Tab` opens an fzf picker over every fish completion (commands, flags, flag values); `Tab`/`Shift-Tab` cycle, typing re-filters live, `Esc` cancels, `Enter` inserts |
-| Search shell history via fzf | `Ctrl-R` / `Alt-R` (this directory) / `Alt-F` (global) — requires `atuin` module |
-
-### Claude Code × Rex
-
-Run inside a Rex terminal. Each agent gets its own window in the project's session.
-
-| Task | Command | Description |
-|------|---------|-------------|
-| Start an agent in its own window | `rex-agent --name review` | Opens window `agent:review` running `claude` in the session named after the project; prints JSON ids |
-| Pass a prompt | `rex-agent --no-focus -- -p 'run the tests'` | Args after `--` go to `claude`; `--no-focus` keeps your view |
-| Agent in its own jj workspace | `rex-agent --workspace fix-x` | Creates `<repo>/.workspaces/fix-x` off `main` when missing |
-| Split the current pane instead | `rex-agent --split below` | Directions: right (default), left, above, below |
-| Read an agent's screen | `rex capture -s <session_id> -b <block_id>` | Ids come from the `rex-agent` JSON |
-| Project session id | `rex-session` / `rex-session --root` | Creates the session when missing / prints the project root |
-| Jump to any tab by name | `Ctrl+A s` | fzf popup over every tab in every session (`~/.config/rex/scripts/tab-pick`) |
-
-### Agent Skills
-
-Managed with `gh skill` (GitHub CLI 2.93+). The `skills` alias is shorthand for `gh skill`.
-
-| Task | Command | Description |
-|------|---------|-------------|
-| Search for a skill | `skills search terraform` | Search skills published across GitHub |
-| Preview before installing | `skills preview chicham/skills jj` | Read a skill's contents without installing it |
-| Install one skill | `skills install chicham/skills jj --agent claude-code --scope user` | Lands in `~/.claude/skills/jj/` |
-| Pin to a release | `skills install chicham/skills jj --pin v2026.08.0` | Otherwise resolves the latest tagged release |
-| Update everything | `skills update --all` | Refreshes every installed skill from its source |
-
-Authoring your own skills, in [`chicham/skills`](https://github.com/chicham/skills):
-
-| Task | Command | Description |
-|------|---------|-------------|
-| Validate before publishing | `gh skill publish --dry-run` | Checks frontmatter, naming, and description limits |
-| Bump the version | `bump-my-version bump patch` | CalVer `YYYY.0M.PATCH`; commits but does not tag |
-| Cut a release | `gh skill publish --tag v2026.08.0` | Tags the commit and creates the GitHub release |
-
-> Skills are **not** managed by the dotfiles: `gh skill` owns `~/.claude/skills/`.
-
-## Git & Version Control
-
-| Task | Command |
-|------|---------|
-| Status | `gs` (alias for `git status`) |
-| Add files | `ga` (alias for `git add`) |
-| Commit | `gc` (alias for `git commit`) |
-| Push | `gp` (alias for `git push`) |
-| Pull | `gl` (alias for `git pull`) |
-| Visual diff | `git diff` (uses `difft` or `nbdime` for notebooks) |
-| Pretty log | `glog` |
-| Create PR | `ghpr` (alias for `gh pr create`) |
-| View PR | `ghprv` (alias for `gh pr view`) |
-| List PRs | `ghprl` (alias for `gh pr list`) |
-| GitHub Copilot suggest | `ghcs "natural language prompt"` | Get command suggestions |
-| GitHub Copilot explain | `ghce "shell command"` | Explain what a command does |
-
-### Neovim Git Integration
-
-| Category | Shortcut | Description |
-|----------|----------|-------------|
-| **Status & Logs** | `<leader>gs` | Open Git status window |
-| | `<leader>gl` | View Git log with commit graph |
-| | `<leader>gla` | Log with all branches |
-| | `<leader>glf` | Log for current file |
-| | `<leader>gls` | Search commit messages |
-| | `<leader>glr` | Show reflog |
-| | `<leader>gbl` | Browse file commit history (FZF) |
-| **Diff Viewing** | `<leader>gd` | Diff file history |
-| | `<leader>gD` | Diff repository history |
-| | `<leader>gdd` | Diff against index |
-| | `<leader>gdD` | Diff against last commit |
-| **Staging** | `<leader>ga` | Stage hunk under cursor |
-| | `<leader>gA` | Stage all changes in buffer |
-| | `<leader>gw` | Write and stage current file |
-| **Unstaging & Reset** | `<leader>gu` | Undo stage hunk |
-| | `<leader>gU` | Unstage file |
-| | `<leader>gr` | Reset hunk under cursor |
-| | `<leader>gR` | Reset entire file |
-| **Navigation** | `<leader>gj` | Jump to next hunk |
-| | `<leader>gk` | Jump to previous hunk |
-| | `]c` | Jump to next git change |
-| | `[c` | Jump to previous git change |
-| **Branch & Commits** | `<leader>gb` | Browse branches |
-| | `<leader>gc` | Commit changes |
-| | `<leader>gC` | Amend commit |
-| | `<leader>gcf` | Commit fixup |
-| **Stash** | `<leader>gt` | Browse stashes |
-| | `<leader>gts` | Stash changes |
-| | `<leader>gtp` | Pop stash |
-| **Rebase** | `<leader>gri` | Interactive rebase |
-| | `<leader>grc` | Rebase continue |
-| | `<leader>gra` | Rebase abort |
-| | `<leader>grs` | Rebase skip |
-| | `<leader>grf` | Rebase autosquash |
-| **Remote Operations** | `<leader>gf` | Fetch changes |
-| | `<leader>gp` | Push changes |
-| | `<leader>gP` | Push force-with-lease |
-| | `<leader>gpl` | Pull changes |
-| **Blame & GitHub** | `<leader>gB` | Blame current line |
-| | `<leader>go` | Open in GitHub browser |
-| | `<leader>gO` | Open selection in GitHub (visual mode) |
-| **Preview & Toggles** | `<leader>gh` | Preview hunk |
-| | `<leader>gtb` | Toggle inline blame |
-| | `<leader>gtd` | Toggle show deleted |
-
-#### Flog Buffer Commands
-
-When in a Flog window, you can use these built-in commands:
-
-| Command | Action |
-|---------|--------|
-| `<CR>` or `o` | Open commit in side window |
-| `)` / `(` | Jump to next/previous commit |
-| `<C-N>` / `<C-P>` | Jump to next/previous commit and open |
-| `dd` or `dv` | Open diff for commit under cursor |
-| `cc` | Create a commit |
-| `ca` | Amend current HEAD commit |
-| `cf` | Create fixup commit |
-| `co` | Checkout commit |
-| `cob` | Checkout branch |
-| `ri` | Interactive rebase |
-| `g?` | Show help |
-| `u` | Update/reload Flog window |
-| `gq` | Quit Flog |
-
-### Code Review (tuicr, `git_advanced` module)
-
-`review <Tab>` opens the fzf picker over these subcommands with descriptions;
-any unrecognized subcommand passes through to `tuicr` directly.
-
-| Command | Reviews |
-|---------|---------|
-| `review` | Uncommitted working-tree changes |
-| `review file <path>` | One file or directory |
-| `review branch [base]` | This branch/chain against `main` (or `base`) |
-| `review commit [rev]` | The last commit (or `rev`) |
-| `review pr <n>` | A GitHub PR |
-| `review list` | Persisted review sessions |
-| `review comments` | Comments stored in a session |
-
-### Git Shortcuts
-
-| Alias | Command | Description |
-|-------|---------|-------------|
-| `g` | `git` | Git shorthand |
-| `gs` | `git status` | Repository status |
-| `ga` | `git add` | Stage changes |
-| `gc` | `git commit` | Commit changes |
-| `gp` | `git push` | Push commits |
-| `gl` | `git pull` | Pull changes |
-| `gd` | `git diff` | Show changes |
-| `gco` | `git checkout` | Switch branches |
-| `gb` | `git branch` | Manage branches |
-| `glog` | Pretty git log | Colored graph log |
-
-## Remote Server Operations
-
-### Remote Command Execution
-
-| Feature | Description | Example |
-|---------|-------------|---------|
-| Basic execution | Run command on remote server | `remote_exec server "ls -la"` |
-| Tab completion | Complete from SSH config | `remote_exec set<TAB>` |
-| Host aliases | Use SSH config aliases | `remote_exec dev` |
-| Command completion | Complete from remote PATH | `remote_exec server pyth<TAB>` |
-| Terminal handling | Proper TTY allocation | `remote_exec server "htop"` |
-| Multi-word commands | Quote complex commands | `remote_exec server "ps aux | grep python"` |
-
-Completion Features:
-- SSH host completion from ~/.ssh/config
-- Username and hostname completion
-- Remote command completion from PATH
-- Argument completion for common commands
-
-### SSH Configuration
-
-| Task | Config Location | Example |
-|------|----------------|---------|
-| Add server | `~/.ssh/config` | Use `chezmoi edit ~/.ssh/config` |
-| Update known hosts | `~/.ssh/known_hosts` | Automatic during first connection |
-| Test connection | Use remote_exec | `remote_exec server "echo test"` |
-
-SSH Configuration Template:
-```
-Host myserver
-    HostName myserver.example.com
-    User myusername
-    ForwardAgent yes
-    ServerAliveInterval 60
+macOS:
+```bash {"name":"fish-default-macos","excludeFromRunAll":"true"}
+command -v fish | sudo tee -a /etc/shells
+chsh -s "$(command -v fish)"
 ```
 
-### Common Remote Workflows
-
-| Task | Command | Notes |
-|------|---------|-------|
-| Check server status | `remote_exec server "uptime"` | Shows load average |
-| Monitor processes | `remote_exec server "htop"` | Interactive process viewer |
-| Check disk space | `remote_exec server "df -h"` | Human-readable sizes |
-| View logs | `remote_exec server "tail -f /var/log/syslog"` | Live log monitoring |
-| Install package | `remote_exec server "uv pip install package"` | Uses uv on remote |
-| Run background job | `remote_exec server "nohup command &"` | Continues after disconnect |
-
-## Python Development
-
-| Task | Command |
-|------|---------|
-| Create new virtual environment | `uv venv` |
-| Create project with automatic env | `mkdir project && cd project && echo 'layout uv' > .envrc && direnv allow` |
-| Install packages | `uv pip install package1 package2` |
-| Install from requirements | `uv pip install -r requirements.txt` |
-| Run script in isolated env | `uv run python script.py` |
-| Launch Jupyter | `jupyter lab` |
-
-## System Health & Diagnostics
-
-### Health Check Commands
-
-The `dotfiles_doctor` command performs comprehensive environment checks:
-
-1. Tool Status Checks:
-   | Category | Tools Checked |
-   |----------|---------------|
-   | Core | chezmoi, fish, starship, ghostty, direnv |
-   | Editors | neovim, vscode |
-   | CLI Tools | bat, eza, fd, fzf, zoxide, atuin |
-   | Git Tools | git, git-lfs, github-cli, difftastic, git-cliff, jj, prek |
-   | Development | gcloud, uv |
-   | Platform | brew (macOS only) |
-
-2. Font Status:
-   | Check | Description |
-   |-------|-------------|
-   | Font Installation | Verifies Nerd Font presence |
-   | Font Cache | Updates font cache (Linux) |
-   | Directory Access | Checks font directories |
-
-3. Environment Status:
-   | Check | Success Criteria |
-   |-------|-----------------|
-| Terminal Integration | Ghostty detection |
-   | Git Configuration | user.name and user.email set |
-   | GitHub Auth | CLI authentication active |
-   | Shell History | Atuin sync enabled |
-
-4. Version Information:
-   - Shows installed version for each tool
-   - Handles different version formats
-   - Indicates missing tools
-
-Output Format:
-```
-RESULT     CHECK                      MESSAGE
-ok         tool-name                  version-info
-warning    missing-tool               not found
-info       optional-feature           status
+Linux:
+```bash {"name":"fish-default-linux","excludeFromRunAll":"true"}
+chsh -s "$(command -v fish)"
 ```
 
-### Tool-Specific Health Checks
+Log out and back in, and fully quit and reopen your IDE, for the change to show.
 
-| Tool | Health Check | Fix Command |
-|------|-------------|-------------|
-| Fish Shell | `fish --version` | Re-run installer |
-| Neovim | `nvim --version` | Re-run installer |
-| Git | `git config --list` | Edit ~/.gitconfig |
-| Python (uv) | `uv --version` | Re-run installer |
-| Direnv | Test .envrc loading | Check direnv hook in config.fish |
+### VS Code Remote-SSH with fish as the login shell
 
-### Font Management
+Fish as the login shell works with VS Code Remote-SSH and Dev Containers. On the server, `config.fish` skips the prompt, key bindings, direnv, fzf and atuin while VS Code reads the environment (`VSCODE_RESOLVING_ENVIRONMENT`), so its 10-second probe stays fast. To check a server, run `vscode_remote_check` there over SSH: it times that probe and fails when a startup file is slow or waits for input.
 
-| Task | Command | Description |
-|------|---------|-------------|
-| Install font | `install_nerd_font <font-name>` | Install Nerd Font automatically |
-| Check installation | `is_nerd_font_installed <font-name>` | Test if font is installed |
-| List available fonts | `install_nerd_font` (no arguments) | Show usage and font info |
-| Show fonts | `fc-list` (Linux) or `system_profiler SPFontsDataType` (macOS) | List installed fonts |
+If Remote-SSH still fails to connect to a fish host, run this on the machine that runs VS Code, then reload the VS Code window:
+```sh {"name":"vscode-remote-fix","excludeFromRunAll":"true"}
+vscode_remote_fix
+```
+It sets `"remote.SSH.useLocalServer": false` in your VS Code user settings, since the default local server fails to connect to some fish hosts. Pass a path to fix another `settings.json` (VS Code Insiders, VSCodium). Nothing sets it by default: without the local server each VS Code window opens its own SSH connection (one more password or 2FA prompt per window). Settings Sync carries the setting to every machine on your account; to keep it on this machine only, add `"settingsSync.ignoredSettings": ["remote.SSH.useLocalServer"]` to its settings.
 
-Common Font Names:
-- `FiraCode` - Default coding font
-- `JetBrainsMono` - Clear, distinctive font
-- `Hack` - Clean monospace font
-- `SourceCodePro` - Adobe's coding font
-- `Monaspace` - GitHub's new font family
+## Run these steps with runme
 
-Features:
-- Automatic version detection
-- OS-specific installation paths
-- Fallback version support
-- Progress indicators
-- Font cache updating (Linux)
+Runme is optional: every shell block of the README and of this file also works when pasted into a terminal. The blocks are [Runme](https://docs.runme.dev) cells: a code block with a JSON annotation after the language, which GitHub does not show. A value set with `export` is shown for you to confirm or change before the cell runs. The `runme` module installs it (`chezmoi init --prompt && chezmoi apply` to add a module). Run it from the source directory (`chezmoi cd`), since Runme reads the Markdown files of the current project:
 
-## Ghostty Terminal
+```sh {"ignore":"true"}
+runme list                       # every named cell, with the file it lives in
+runme print fish-default-macos   # show a cell without running it
+runme run fish-default-macos     # run one cell
+```
 
-### Configuration
+Cells that change anything (install, apply, edit, commit, push, change your shell, delete files) are marked `excludeFromRunAll`, so `runme run --all` skips them. The read-only checks are tagged `check`: `runme run -t check` runs them all.
 
-| Task | Command | Description |
-|------|---------|-------------|
-| Edit config | `chezmoi edit ~/.config/ghostty/config` | Update Ghostty settings |
-| Apply config | `chezmoi apply` | Apply the updated config |
+If Runme stops with `malformed refspec`, your git config holds a fetch rule it cannot read (jj-stack adds one). Name the file instead: `runme list --filename CHEATSHEET.md`.
 
-Note: restart Ghostty after changes if the config does not reload automatically.
+## Terminal output in the editor
+
+| Task | Key or command |
+|------|----------------|
+| Open this terminal's output in `$EDITOR`, at its end | `Alt+K` (or `scrollback`) |
+| Open a command's output in `$EDITOR` | `cmd \| e` |
+| Read more herdr rows than the default 10000 | `set -U scrollback_lines 50000` |
+
+`Alt+K` reads the output from herdr, else tmux; in a plain terminal it says so
+and points to `cmd | e`. Colors and progress-bar redraws are removed, and the
+temporary file is deleted when the editor closes. `dotfiles_doctor` shows the
+active source. On macOS, Alt is the left Option key in Ghostty; VS Code and
+iTerm2 need Option set to send Meta (Esc+).
+
+## Tools by module
+
+| Module | Tools | Guide |
+|---|---|---|
+| every install | fish, starship, git, gh, mergiraf, uv, fnm | [core](.claude/skills/artefiles/references/core.md) |
+| `editor` | Neovim: modal terminal editor with the team configuration (nvim) | [editor](.claude/skills/artefiles/references/editor.md) |
+| `shell_tools` | Shell tools: bat, eza, fd, fzf, ripgrep, zoxide, direnv (modern cat, ls, find, search, cd) | [shell_tools](.claude/skills/artefiles/references/shell_tools.md) |
+| `cli_extras` | Faster CLI replacements: dust, dysk, procs, sd, choose, hyperfine, bottom, rip2 | [cli_extras](.claude/skills/artefiles/references/cli_extras.md) |
+| `rust` | Rust toolchain (rustup, cargo) to build Rust tools | [rust](.claude/skills/artefiles/references/rust.md) |
+| `ghostty` | Ghostty terminal, preconfigured: Catppuccin theme, FiraCode Nerd Font, macOS keys | [ghostty](.claude/skills/artefiles/references/ghostty.md) |
+| `herdr` | herdr: terminal workspace for coding agents: split panes, agent status, sessions that survive detach | [herdr](.claude/skills/artefiles/references/herdr.md) |
+| `git_advanced` | Extra git tools: difftastic (diffs), git-cliff (changelogs), git-lfs, git-extras, lazygit (TUI) | [git_advanced](.claude/skills/artefiles/references/git_advanced.md) |
+| `atuin` | Atuin: searchable shell history, synced across machines (Ctrl+R) | [atuin](.claude/skills/artefiles/references/atuin.md) |
+| `review` | tuicr: terminal UI to review a diff, a branch or a pull request (review command) | [review](.claude/skills/artefiles/references/review.md) |
+| `python_dev` | Python tools: nbdime (notebook diffs), VS Code extensions | [python_dev](.claude/skills/artefiles/references/python_dev.md) |
+| `vscode` | VS Code: the Microsoft desktop editor (code), with the team settings and extensions | [vscode](.claude/skills/artefiles/references/vscode.md) |
+| `code_cli` | VS Code CLI, Linux only, as code-cli: code-cli tunnel opens this machine (macOS: vscode has code tunnel) | [code_cli](.claude/skills/artefiles/references/code_cli.md) |
+| `antigravity` | Google Antigravity on macOS 13+: Google's agent-first IDE (desktop app) | [antigravity](.claude/skills/artefiles/references/antigravity.md) |
+| `claude_code` | Claude Code: Anthropic's coding agent in the terminal (claude), from its self-updating installer | [claude_code](.claude/skills/artefiles/references/claude_code.md) |
+| `codex` | Codex CLI: OpenAI's coding agent in the terminal (codex) | [codex](.claude/skills/artefiles/references/codex.md) |
+| `pi` | pi: a minimal, extensible coding agent in the terminal (pi), from its official installer | [pi](.claude/skills/artefiles/references/pi.md) |
+| `data` | Data tools: DuckDB (SQL on CSV and Parquet files) and harlequin (SQL client in the terminal) | [data](.claude/skills/artefiles/references/data.md) |
+| `runme` | Runme: run the shell blocks of the README and the cheatsheet by name | [runme](.claude/skills/artefiles/references/runme.md) |
+| `pre_commit` | pre-commit: Git hook manager running linters and formatters on commit. Alternative to prek: pick one | [pre_commit](.claude/skills/artefiles/references/pre_commit.md) |
+| `prek` | prek: faster Rust drop-in for pre-commit, same config. Alternative to pre_commit: pick one | [prek](.claude/skills/artefiles/references/prek.md) |
+| `gcloud` | Google Cloud SDK: the gcloud CLI to manage Google Cloud resources | [gcloud](.claude/skills/artefiles/references/gcloud.md) |
+| `azure` | Azure CLI: the az command to manage Microsoft Azure resources | [azure](.claude/skills/artefiles/references/azure.md) |
+| `containers` | Containers on macOS: Colima (runtime), the docker CLI with buildx, and lazydocker | [containers](.claude/skills/artefiles/references/containers.md) |
+| `kubernetes` | Kubernetes: kubectl, and k9s to browse and manage clusters in the terminal | [kubernetes](.claude/skills/artefiles/references/kubernetes.md) |
+| `aerospace` | AeroSpace on macOS: tiling window manager | [aerospace](.claude/skills/artefiles/references/aerospace.md) |
+| `onepassword` | 1Password on macOS: desktop app and the op CLI | [onepassword](.claude/skills/artefiles/references/onepassword.md) |
+| `terraform` | Terraform: infrastructure-as-code CLI to plan and apply cloud resources. Alternative to opentofu: pick one | [terraform](.claude/skills/artefiles/references/terraform.md) |
+| `opentofu` | OpenTofu: open-source fork of Terraform, same workflow (tofu). Alternative to terraform: pick one | [opentofu](.claude/skills/artefiles/references/opentofu.md) |
 
 ## Testing & Development
 
@@ -413,10 +162,41 @@ Note: restart Ghostty after changes if the config does not reload automatically.
 | Clean up test env | `rm -rf /tmp/chezmoi-test /tmp/test-xdg` |
 
 Example test config:
-```yaml
+```yaml {"ignore":"true"}
 data:
   name: "test-user"
   email: "test@example.com"
 sourceDir: /path/to/artefiles/repo
 destDir: /tmp/chezmoi-test
 ```
+
+### Tests and CI
+
+| What | Where | Command |
+|------|-------|---------|
+| Unit tests (local only) | `tests/*.bats` | `bats tests/` |
+| One file | `tests/<name>.bats` | `bats tests/preflight.bats` |
+| Full install, packages included, on macOS + Linux | `.github/workflows/ci.yml` | every ready pull request on `main` |
+| Same, plus the Quick Start route | `.github/workflows/ci.yml` | the merge queue ("Merge when ready") |
+| Full install with packages | `.github/workflows/full-install.yml` | weekly, or `gh workflow run full-install.yml --ref <branch>` |
+| Claude review | `.github/workflows/claude-code-review.yml` | add the `claude-review` label |
+
+CI runs `install.sh` on fresh runners, then `.github/scripts/verify-install.sh` checks the source commit, the stored answers, that the core files are managed and written, `chezmoi verify` and `chezmoi doctor`. On pull requests the install is full, packages included; the Quick Start route in the merge queue runs no scripts and downloads no externals. The weekly full install on `main` catches a download that breaks between pull requests. Draft pull requests and pull requests stacked on another branch run nothing. `ci-ok` is the one check the merge queue requires.
+
+### Try it in a sandbox
+
+To simulate a new user's install without touching your own machine:
+
+```bash {"ignore":"true"}
+./sandbox.sh                                   # the whole install, interactively, then a shell in the sandbox
+./sandbox.sh --gh-token                        # same, lending your gh token so GitHub answers for real
+./sandbox.sh --modules atuin,editor            # skip the install and prompts, seed these modules
+./sandbox.sh --modules editor --command 'ls -a "$HOME/.config"'
+./sandbox.sh --clean                           # remove the leftovers of earlier runs
+```
+
+By default it runs the real `install.sh` inside a temporary home: the gh check and login, chezmoi, its prompts and the files applied from your checkout. Every side effect on your machine is stubbed and listed at the end as `(sandbox) would run: ...`: brew, downloads, the gh login, `sudo`, `chsh`, and chezmoi's scripts and externals, so nothing is installed and your real configuration is never read or written. Without `--gh-token` (or `GH_TOKEN`), `gh` is logged out as for a brand-new user, and the login is only simulated. `--keep` leaves the sandbox on disk and `--clean` removes the leftovers of earlier runs, including after a crash; a normal exit or Ctrl-C removes it by itself.
+
+After the install it lists the scripts chezmoi would run, and on Linux the externals it would download (rendered from the real template), so module installs can be reviewed without running them. What it does not exercise: the Quick Start clone path (the sandbox always has the checkout) and a `gh` that is not installed yet. `curl`, `wget`, `sudo` and `chsh` are stubbed (the install's header-only `curl` network check still reaches GitHub) and no tool is installed in the sandbox, so its shell can print missing-command messages a real user would not see. For a full Linux install in a container, run `./docker-test.sh`.
+
+The install's own steps are shown too: the module checklist (arrows and space to pick modules, then Enter on the Submit row), and the star offer, which is answered without a token because the sandbox only logs the star it would send.

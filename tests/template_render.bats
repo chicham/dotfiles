@@ -45,9 +45,10 @@ _TEMPLATE_KEYWORD_RE='([-#/]+[[:space:]])?(\{\{|\[\[)[[:space:]-]*(if|else|end|r
   fail=0
   while IFS= read -r f; do
     rel=${f#"$REPO_ROOT"/}
-    # AGENTS.md documents the directive and is chezmoiignored: never a source file.
+    # .claude/ is never installed (chezmoi skips source entries starting with
+    # a dot), and its skill quotes template syntax as documentation.
     case "$rel" in
-      .git/* | .workspaces/* | tests/* | AGENTS.md) continue ;;
+      .git/* | .workspaces/* | tests/* | .claude/*) continue ;;
     esac
     if grep -q 'chezmoi:template:' "$f" 2> /dev/null; then
       echo "$rel: contains chezmoi:template directive but is not a .tmpl file" >&2
@@ -66,13 +67,15 @@ _TEMPLATE_KEYWORD_RE='([-#/]+[[:space:]])?(\{\{|\[\[)[[:space:]-]*(if|else|end|r
   # verbatim. Catches the #95 nvim regression where init.lua.tmpl was
   # demoted to init.lua but kept its `-- [[ if eq .chezmoi.os ... ]] --`
   # blocks.
-  # .chezmoiignore is exempt: chezmoi always template-renders it regardless
-  # of extension, so its directives are never "leftover".
+  # .chezmoiignore and .chezmoiremove are exempt: chezmoi always
+  # template-renders them regardless of extension, so their directives are
+  # never "leftover". Files in
+  # .chezmoitemplates are exempt for the same reason: they are templates by location.
   fail=0
   while IFS= read -r f; do
     rel=${f#"$REPO_ROOT"/}
     case "$rel" in
-      .git/* | .workspaces/* | tests/* | CHEATSHEET.md | README.md | CHANGELOG.md | CLAUDE.md | .chezmoiignore) continue ;;
+      .git/* | .workspaces/* | tests/* | CHEATSHEET.md | README.md | CHANGELOG.md | CLAUDE.md | .claude/* | .chezmoiignore | .chezmoiremove | .chezmoitemplates/*) continue ;;
     esac
     # Skip binary-encoded files
     file --mime-encoding "$f" 2> /dev/null | grep -q binary && continue

@@ -1,20 +1,149 @@
 # chezmoi:template:left-delimiter="# [[" right-delimiter="]] #"
 sourceDir = # [[ .chezmoi.sourceDir | quote ]] #
+# Kept like sourceDir, so a later apply or update writes where init was told to.
+destDir = # [[ .chezmoi.destDir | quote ]] #
 
 [data]
-name = # [[ output "gh" "api" "user" "--jq" ".login" | trim | quote ]] #
-# [[ $ghEmail := output "gh" "api" "user" "--jq" ".email // empty" | trim ]] #
-email = # [[ promptStringOnce . "email" (printf "Email (default: %s, press enter to accept)" $ghEmail) $ghEmail | quote ]] #
+# The profile calls return an empty string when gh is missing, logged out or
+# refused (a CI job token cannot call `gh api user`), so init never stops on them.
+# The name falls back to the one already stored in the config, so a failing gh on
+# a re-init never rewrites an existing git author name, and only then to the
+# system user; the email follows the chain below.
+# [[ $ghLogin := output "sh" "-c" "gh api user --jq .login 2>/dev/null || true" | trim ]] #
+name = # [[ default (default .chezmoi.username (get . "name")) $ghLogin | quote ]] #
+# The default email is the public GitHub one, else firstname.lastname@<company>
+# built from a profile name of exactly two plain words; any other name gets no
+# guess rather than a wrong address.
+# [[ $companyDomain := "artefact.com" ]] #
+# [[ $ghEmail := output "sh" "-c" "gh api user --jq '.email // empty' 2>/dev/null || true" | trim ]] #
+# [[ $ghName := output "sh" "-c" "gh api user --jq '.name // empty' 2>/dev/null || true" | trim ]] #
+# [[ $defaultEmail := $ghEmail ]] #
+# [[ if and (not $defaultEmail) (regexMatch "^[A-Za-z-]+ [A-Za-z-]+$" $ghName) ]] #
+# [[ $defaultEmail = printf "%s@%s" ($ghName | lower | replace " " ".") $companyDomain ]] #
+# [[ end ]] #
+email = # [[ promptStringOnce . "email" (printf "Email (default: %s, press enter to accept)" $defaultEmail) $defaultEmail | quote ]] #
 # Set the desired credential helper.
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"
-# [[ $modules := promptMultichoiceOnce . "modules" "Select optional modules" (list "editor" "terminal" "git_advanced" "atuin" "python_dev" "gcloud" "colima" "aerospace" "onepassword") ]] #
-modules = # [[ $modules | toJson ]] #
-
 # Your public SSH key for signing commits, retrieved from 1Password if available.
 # [[ if lookPath "op" ]] #
 signingKey = # [[ output "op" "read" "op://Personal/Github Signing/public key" | trim | quote ]] #
 # [[ end ]] #
+# [[ $choices := list ]] #
+# [[ $choices = append $choices "editor | Neovim: modal terminal editor with the team configuration (nvim)" ]] #
+# [[ $choices = append $choices "shell_tools | Shell tools: bat, eza, fd, fzf, ripgrep, zoxide, direnv (modern cat, ls, find, search, cd)" ]] #
+# [[ $choices = append $choices "cli_extras | Faster CLI replacements: dust, dysk, procs, sd, choose, hyperfine, bottom, rip2" ]] #
+# [[ $choices = append $choices "rust | Rust toolchain (rustup, cargo) to build Rust tools" ]] #
+# [[ $choices = append $choices "ghostty | Ghostty terminal, preconfigured: Catppuccin theme, FiraCode Nerd Font, macOS keys" ]] #
+# [[ $choices = append $choices "herdr | herdr: terminal workspace for coding agents: split panes, agent status, sessions that survive detach" ]] #
+# [[ $choices = append $choices "git_advanced | Extra git tools: difftastic (diffs), git-cliff (changelogs), git-lfs, git-extras, lazygit (TUI)" ]] #
+# [[ $choices = append $choices "atuin | Atuin: searchable shell history, synced across machines (Ctrl+R)" ]] #
+# [[ $choices = append $choices "review | tuicr: terminal UI to review a diff, a branch or a pull request (review command)" ]] #
+# [[ $choices = append $choices "python_dev | Python tools: nbdime (notebook diffs), VS Code extensions" ]] #
+# [[ $choices = append $choices "vscode | VS Code: the Microsoft desktop editor (code), with the team settings and extensions" ]] #
+# [[ $choices = append $choices "code_cli | VS Code CLI, Linux only, as code-cli: code-cli tunnel opens this machine (macOS: vscode has code tunnel)" ]] #
+# [[ $choices = append $choices "antigravity | Google Antigravity on macOS 13+: Google's agent-first IDE (desktop app)" ]] #
+# [[ $choices = append $choices "claude_code | Claude Code: Anthropic's coding agent in the terminal (claude), from its self-updating installer" ]] #
+# [[ $choices = append $choices "codex | Codex CLI: OpenAI's coding agent in the terminal (codex)" ]] #
+# [[ $choices = append $choices "pi | pi: a minimal, extensible coding agent in the terminal (pi), from its official installer" ]] #
+# [[ $choices = append $choices "data | Data tools: DuckDB (SQL on CSV and Parquet files) and harlequin (SQL client in the terminal)" ]] #
+# [[ $choices = append $choices "runme | Runme: run the shell blocks of the README and the cheatsheet by name" ]] #
+# [[ $choices = append $choices "pre_commit | pre-commit: Git hook manager running linters and formatters on commit. Alternative to prek: pick one" ]] #
+# [[ $choices = append $choices "prek | prek: faster Rust drop-in for pre-commit, same config. Alternative to pre_commit: pick one" ]] #
+# [[ $choices = append $choices "gcloud | Google Cloud SDK: the gcloud CLI to manage Google Cloud resources" ]] #
+# [[ $choices = append $choices "azure | Azure CLI: the az command to manage Microsoft Azure resources" ]] #
+# [[ $choices = append $choices "containers | Containers on macOS: Colima (runtime), the docker CLI with buildx, and lazydocker" ]] #
+# [[ $choices = append $choices "kubernetes | Kubernetes: kubectl, and k9s to browse and manage clusters in the terminal" ]] #
+# [[ $choices = append $choices "terraform | Terraform: infrastructure-as-code CLI to plan and apply cloud resources. Alternative to opentofu: pick one" ]] #
+# [[ $choices = append $choices "opentofu | OpenTofu: open-source fork of Terraform, same workflow (tofu). Alternative to terraform: pick one" ]] #
+# [[ $choices = append $choices "aerospace | AeroSpace on macOS: tiling window manager" ]] #
+# [[ $choices = append $choices "onepassword | 1Password on macOS: desktop app and the op CLI" ]] #
+# Modules that replace each other: selecting both of a pair stops init.
+# Tools every install gets, shown above the checklist.
+# [[ $required := "fish, git, gh, starship, mergiraf, uv and fnm" ]] #
+# Modules the install checklist starts with already selected.
+# [[ $defaults := list "editor" "shell_tools" "cli_extras" "rust" "git_advanced" "atuin" "python_dev" "code_cli" "gcloud" ]] #
+# [[ $pairs := list (list "pre_commit" "prek") (list "terraform" "opentofu") ]] #
+# The bare `chezmoi init` prompt starts with the same modules checked; the default must be the full choice text.
+# [[ $preselected := list ]] #
+# [[ range $choices ]] #
+# [[ if has (index (splitList " | " .) 0) $defaults ]] #
+# [[ $preselected = append $preselected . ]] #
+# [[ end ]] #
+# [[ end ]] #
+# The saved module list carries the version of the module set it was made for
+# (.chezmoitemplates/modulesVersion). A list saved for an older set is migrated by
+# .chezmoitemplates/modules, the same template that apply and update consult.
+# [[ $modulesVersion := includeTemplate "modulesVersion" . | int ]] #
+# [[ $legacy := and (hasKey . "modules") (lt (int (default 0 (get . "modulesVersion"))) $modulesVersion) ]] #
+# [[ $stored := promptMultichoiceOnce . "modules" "Select optional modules" $choices $preselected ]] #
+# [[ $modules := list ]] #
+# [[ range $stored ]] #
+# [[ $name := index (splitList " | " .) 0 ]] #
+# [[/* cmux was an earlier name of the Ghostty setup. */]] #
+# [[ $modules = append $modules (ternary "ghostty" $name (has $name (list "cmux"))) ]] #
+# [[ end ]] #
+# [[ if $legacy ]] #
+# [[ $modules = includeTemplate "modules" (dict "modules" $modules) | fromJson ]] #
+# [[ end ]] #
+# [[ $modules = without ($modules | uniq) "multiplexer" "terminal" "agent_skills" ]] #
+# [[ range $pairs ]] #
+# [[ if and (has (index . 0) $modules) (has (index . 1) $modules) ]] #
+# [[ fail (printf "%s and %s are alternatives: choose one" (index . 0) (index . 1)) ]] #
+# [[ end ]] #
+# [[ end ]] #
+modulesVersion = # [[ $modulesVersion ]] #
+modules = # [[ $modules | toJson ]] #
+# The modules this user has been shown, so an update offers only the ones a
+# later release added (.chezmoiscripts/run_before_offer-new-modules.sh.tmpl).
+# A first prompt, or `chezmoi init --prompt`, shows them all; a config saved before this key existed was
+# shown the set in .chezmoitemplates/modulesOfferedBefore.
+# [[ $allNames := list ]] #
+# [[ range $choices ]] #
+# [[ $allNames = append $allNames (index (splitList " | " .) 0) ]] #
+# [[ end ]] #
+# [[ $offered := $allNames ]] #
+# [[ if has "--prompt" .chezmoi.args ]] #
+# [[ else if hasKey . "modulesOffered" ]] #
+# [[ $offered = .modulesOffered ]] #
+# [[ else if hasKey . "modules" ]] #
+# [[ $offered = includeTemplate "modulesOfferedBefore" . | fromJson ]] #
+# [[ end ]] #
+modulesOffered = # [[ $offered | toJson ]] #
+
+# A release install leaves the clone on a detached tag, where chezmoi's default
+# `git pull --rebase` fails. The command runs in the clone and uses its own
+# origin, so a fork keeps updating from the fork: on a branch (a fork, or a
+# branch chosen with ARTEFILES_VERSION) it pulls as chezmoi does, on a tag it
+# moves to the newest release tag of that origin.
+[update]
+  command = "sh"
+  args = ["-c", '''
+    if git symbolic-ref -q HEAD > /dev/null; then
+      exec git pull --autostash --rebase
+    fi
+    current=$(git describe --tags --exact-match --match "v[0-9]*" 2> /dev/null) || {
+      echo 'The source is not on a branch or a release tag; put it on one with: git -C "$(chezmoi source-path)" switch <branch>' >&2
+      exit 1
+    }
+    git fetch --quiet --force --tags origin || exit 1
+    latest=$(git tag --list "v[0-9]*" | sort -V | tail -n 1)
+    if [ "$latest" = "$current" ]; then
+      echo "already at $current"
+      exit 0
+    fi
+    git checkout --quiet --detach "$latest" || {
+      echo "Could not check out $latest; commit or stash the changes in the source." >&2
+      exit 1
+    }
+    echo "moved from $current to $latest"
+  ''']
+
+# The externals ask the GitHub API for 16 latest releases. chezmoi keeps the
+# answers for this long (one minute by default), so applies within a day ask
+# once, and without a token too.
+[gitHub]
+  refreshPeriod = "24h"
 
 # [[ if has "git_advanced" $modules ]] #
 [merge]

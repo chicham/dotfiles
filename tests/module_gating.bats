@@ -10,21 +10,20 @@ setup() {
   load 'helpers/assertions'
 }
 
-@test "no modules: editor/terminal/atuin/aerospace dirs absent" {
+@test "no modules: editor/terminal/atuin dirs absent" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" '{"modules":[]}'
   chezmoi_apply "$H"
   assert_file_absent "$H/.config/nvim"
   assert_file_absent "$H/.config/ghostty"
   assert_file_absent "$H/.config/atuin"
-  assert_file_absent "$H/.config/aerospace"
 }
 
 @test "no modules: chezmoi managed lists no module dirs" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" '{"modules":[]}'
   managed=$(chezmoi_managed "$H")
-  ! echo "$managed" | grep -qE '^\.config/(nvim|ghostty|atuin|aerospace)(/|$)'
+  ! echo "$managed" | grep -qE '^\.config/(nvim|ghostty|atuin)(/|$)'
 }
 
 @test "editor module: nvim dir is materialized" {
@@ -34,13 +33,6 @@ setup() {
   assert_file_exists "$H/.config/nvim"
 }
 
-@test "terminal module: ghostty dir is materialized" {
-  H=$(mk_fake_home)
-  seed_chezmoi_config "$H" '{"modules":["terminal"]}'
-  chezmoi_apply "$H"
-  assert_file_exists "$H/.config/ghostty"
-}
-
 @test "atuin module: atuin dir is materialized" {
   H=$(mk_fake_home)
   seed_chezmoi_config "$H" '{"modules":["atuin"]}'
@@ -48,14 +40,14 @@ setup() {
   assert_file_exists "$H/.config/atuin"
 }
 
-@test "git_advanced module gates the tuicr config dir" {
+@test "review module gates the tuicr config dir" {
   H_off=$(mk_fake_home "$BATS_TEST_TMPDIR/tuicr-off")
   seed_chezmoi_config "$H_off" '{"modules":[]}'
   chezmoi_apply "$H_off"
   assert_file_absent "$H_off/.config/tuicr"
 
   H_on=$(mk_fake_home "$BATS_TEST_TMPDIR/tuicr-on")
-  seed_chezmoi_config "$H_on" '{"modules":["git_advanced"]}'
+  seed_chezmoi_config "$H_on" '{"modules":["review"]}'
   chezmoi_apply "$H_on"
   assert_file_exists "$H_on/.config/tuicr"
 }
@@ -98,9 +90,26 @@ _assert_script_gating() {
   _assert_script_gating git_advanced .chezmoiscripts/linux/install-git-extras.sh
 }
 
-@test "git_advanced module gates the linux tuicr install script" {
+@test "review module gates the linux tuicr install script" {
   [ "$(uname -s)" = Linux ] || skip "linux-only script"
-  _assert_script_gating git_advanced .chezmoiscripts/linux/install-tuicr.sh
+  _assert_script_gating review .chezmoiscripts/linux/install-tuicr.sh
+}
+
+@test "python_dev module gates its install script" {
+  _assert_script_gating python_dev .chezmoiscripts/zzzzz_install-python-tools.sh
+}
+
+@test "vscode module gates its linux install script" {
+  [ "$(uname -s)" = Linux ] || skip "linux-only script"
+  _assert_script_gating vscode .chezmoiscripts/linux/install-vscode.sh
+}
+
+@test "claude_code module gates its install script, on any OS" {
+  _assert_script_gating claude_code .chezmoiscripts/install-claude-code.sh
+}
+
+@test "pi module gates its install script, on any OS" {
+  _assert_script_gating pi .chezmoiscripts/install-pi.sh
 }
 
 @test "onepassword module gates its linux install script" {
@@ -108,6 +117,20 @@ _assert_script_gating() {
   _assert_script_gating onepassword .chezmoiscripts/linux/install-1password-cli.sh
 }
 
-@test "python_dev module gates its install script" {
-  _assert_script_gating python_dev .chezmoiscripts/zzzzz_install-python-tools.sh
+@test "review module gates its linux install script" {
+  [ "$(uname -s)" = Linux ] || skip "linux-only script"
+  _assert_script_gating review .chezmoiscripts/linux/install-tuicr.sh
+}
+
+@test "aerospace module gates its config dir" {
+  H=$(mk_fake_home)
+  seed_chezmoi_config "$H" '{"modules":["onepassword"]}'
+  chezmoi_apply "$H"
+  assert_file_absent "$H/.config/aerospace"
+
+  H2=$(mk_fake_home "$BATS_TEST_TMPDIR/h2")
+  seed_chezmoi_config "$H2" '{"modules":["aerospace"]}'
+  [ "$(uname -s)" = Darwin ] || skip "aerospace is darwin-only"
+  chezmoi_apply "$H2"
+  assert_file_exists "$H2/.config/aerospace"
 }

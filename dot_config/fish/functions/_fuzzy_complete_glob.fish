@@ -4,7 +4,8 @@ function _fuzzy_complete_glob --description 'List the paths a ** completion toke
     # Handles only tokens holding '**' whose last segment has no wildcard;
     # returns 1 with no output for any other token, so the caller can fall
     # back to `complete -C` and fish's native Tab (which expands a wildcard
-    # in the last segment in place, every match at once).
+    # in the last segment in place, every match at once). Also returns 1
+    # when fd is not installed.
     # --any: handle every token holding a wildcard, the last segment's
     # included (inside the picker there is no native Tab to expand it).
     # --is-glob: return 0 or 1 as above and print nothing.
@@ -30,6 +31,9 @@ function _fuzzy_complete_glob --description 'List the paths a ** completion toke
         string match -qr -- $wild (string replace -r -- '^.*/' '' $token); and return 1
     end
     set -q _flag_is_glob; and return 0
+    # fd ships with the shell_tools module; without it, leave the token to
+    # `complete -C` and fish's own Tab.
+    command -q fd; or return 1
 
     # Split at the first segment holding a wildcard: the part before it is
     # a literal directory fd starts from, the rest becomes the regex.

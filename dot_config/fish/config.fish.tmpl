@@ -6,6 +6,16 @@
 # Fish shell configuration for Linux development environment
 # [[ end -]] #
 
+# VS Code reads the environment by running the login shell as `$SHELL -ilc`
+# with VSCODE_RESOLVING_ENVIRONMENT set, and gives up after 10 seconds. That
+# shell is interactive, so `status is-interactive` does not skip the prompt and
+# key-binding setup there: interactive_init does, and everything that sets a
+# variable or PATH still runs.
+set -l interactive_init true
+if set -q VSCODE_RESOLVING_ENVIRONMENT
+    set interactive_init false
+end
+
 ###########################################
 # PATH CONFIGURATION - ORDER MATTERS
 ###########################################
@@ -87,20 +97,11 @@ end
 # [[ end -]] #
 # [[ end -]] #
 
-# [[ if has "atuin" .modules -]] #
-# Atuin shell history tool
-if test -d $HOME/.atuin/bin
-    fish_add_path $HOME/.atuin/bin
+# fnm Node Version Manager: puts the default Node on PATH and follows .node-version
+# files; ~/.local/bin (Linux) and Homebrew (macOS) are already on PATH here.
+if command -q fnm
+    fnm env --use-on-cd --shell fish | source
 end
-# [[ end -]] #
-
-# [[ if eq .chezmoi.os "linux" -]] #
-# nvm Node Version Manager
-if test -d "$HOME/.nvm"
-    set -gx NVM_DIR (test -z "$XDG_CONFIG_HOME"; and printf %s "$HOME/.nvm"; or printf %s "$XDG_CONFIG_HOME/nvm")
-    test -s "$NVM_DIR/nvm.sh"; and source "$NVM_DIR/nvm.sh" # This loads nvm
-end
-# [[ end ]] #
 
 ###########################################
 # ENVIRONMENT VARIABLES
@@ -117,6 +118,15 @@ set -gx VISUAL vi
 
 # Terminal capabilities
 set -gx TERM xterm-256color
+
+# Authenticate chezmoi's own GitHub template calls (gitHubLatestRelease,
+# gitHubLatestReleaseAssetURL, used across .chezmoiexternal.toml.tmpl)
+# with the token gh already holds — chezmoi reads GITHUB_TOKEN directly.
+# Unauthenticated calls share a 60/hr limit across the whole egress IP;
+# one rate-limited call aborts the entire external-refresh template.
+if type -q gh
+    set -gx GITHUB_TOKEN (gh auth token 2>/dev/null)
+end
 
 # [[ if has "git_advanced" .modules -]] #
 # Use difftastic for git diffs if available
@@ -154,15 +164,20 @@ if type -q zoxide
         # autoloading completions/cd.fish for the rest of THIS interactive
         # session - so the ranked-jump completion must also be registered
         # here explicitly. completions/cd.fish still autoloads normally in
-        # the fresh non-interactive `fish -c` subshells fuzzy_complete's
-        # change:reload spawns, since those never source zoxide init.
+        # the fresh `fish --no-config` subshells fuzzy_complete's reload
+        # spawns, since those never source zoxide init.
         source $__fish_config_dir/completions/cd.fish
         functions --erase __init_zoxide
     end
 end
 
-
-# Direnv is initialised by homebrew's vendor_conf.d/direnv.fish - https://direnv.net
+# Direnv - https://direnv.net
+# Homebrew's vendor_conf.d/direnv.fish has already loaded the hook on macOS;
+# the Linux binary in ~/.local/bin ships none. The hook must exist before the
+# first prompt: a fish_prompt handler added while that event fires misses it.
+if $interactive_init; and type -q direnv; and not functions -q __direnv_export_eval
+    direnv hook fish | source
+end
 
 # Chezmoi dotfile manager - https://chezmoi.io
 if type -q chezmoi
@@ -175,7 +190,7 @@ if type -q chezmoi
 end
 
 # FZF configuration with custom key bindings
-if type -q fzf
+if $interactive_init; and type -q fzf
     set -x FZF_DISABLE_KEYBINDINGS 1
     fzf --fish | source
     # Drop FZF's alt-c cd widget; alt-C below is the directory jump.
@@ -191,7 +206,7 @@ end
 
 # [[ if has "atuin" .modules -]] #
 # Atuin shell history with search - https://atuin.sh
-if type -q atuin
+if $interactive_init; and type -q atuin
     # atuin's init spawns `atuin uuid` (a UUIDv7: 48-bit ms timestamp + random
     # bits, RFC 9562) for the session id. Rebuilding that layout with fish
     # builtins plus one `date` call avoids the atuin fork/exec while keeping
@@ -236,17 +251,31 @@ end
 # Experimental: atuin data rendered through fzf instead of atuin's own TUI.
 # ctrl-r is bound too but doesn't fire in this terminal setup (ghostty/rex/
 # fish vi mode) - alt-r/alt-f are the ones that actually work.
-if status is-interactive; and type -q fzf; and type -q atuin
+if $interactive_init; and status is-interactive; and type -q fzf; and type -q atuin
     bind ctrl-r '__atuin_fzf_search directory'
     bind alt-r '__atuin_fzf_search directory'
     bind alt-f '__atuin_fzf_search global'
+    bind up '__atuin_fzf_up'
     if bind -M insert >/dev/null 2>&1
         bind -M insert ctrl-r '__atuin_fzf_search directory'
         bind -M insert alt-r '__atuin_fzf_search directory'
         bind -M insert alt-f '__atuin_fzf_search global'
+        bind -M insert up '__atuin_fzf_up'
     end
 end
 # [[ end -]] #
+
+# Alt+K opens this terminal's output in $EDITOR (scrollback, read from herdr or
+# tmux). Alt+O, fish's own key for the file under the cursor, stays as it is.
+if status is-interactive
+    # __fish_echo prints the no-source hint below the command line instead of
+    # over the prompt.
+    set -l __scrollback_key 'if __scrollback_source >/dev/null; scrollback; else; __fish_echo scrollback; end; commandline -f repaint'
+    bind alt-k $__scrollback_key
+    if bind -M insert >/dev/null 2>&1
+        bind -M insert alt-k $__scrollback_key
+    end
+end
 
 # Docker - https://www.docker.com
 # Lazy load completions on first use to improve startup time
@@ -345,8 +374,10 @@ set fish_greeting
 
 # Since fish 4.3 key bindings and theme colours are global, set at startup
 set -g fish_key_bindings fish_vi_key_bindings
-if status is-interactive
-    fish_config theme choose "Catppuccin Mocha"
+# Theme: fish's built-in Catppuccin Mocha. A theme chosen in
+# ~/.config.local.fish (sourced last) wins.
+if $interactive_init; and status is-interactive
+    fish_config theme choose catppuccin-mocha
 end
 
 # Load separate aliases file

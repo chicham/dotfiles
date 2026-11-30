@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Verify .chezmoiscripts/{linux,darwin}/* never leak across OS boundaries.
-# CI runs this on both bats-linux and bats-macos so both directions are
-# covered without needing to fake .chezmoi.os.
+# Run it on macOS and on Linux (./docker-test.sh) to cover both directions
+# without faking .chezmoi.os.
 
 setup() {
   load 'helpers/setup'
@@ -27,7 +27,7 @@ setup() {
 
 @test "every script in .chezmoiscripts/<os>/ has its OS-mate ignored" {
   H=$(mk_fake_home)
-  seed_chezmoi_config "$H" '{"modules":["editor","terminal","atuin","gcloud","colima","git_advanced","onepassword","python_dev","aerospace"]}'
+  seed_chezmoi_config "$H" "{\"modules\":$(all_modules_json)}"
   managed=$(chezmoi_managed_with_scripts "$H")
 
   case "$(uname -s)" in
@@ -40,10 +40,10 @@ setup() {
     [ -f "$f" ] || continue
     rel=${f#"$REPO_ROOT"/}
     base=$(basename "${rel%.tmpl}")
-    # chezmoi managed strips run_<once|onchange>_ and the optional
+    # chezmoi managed strips run_ (with its once_ or onchange_) and the optional
     # before_/after_ ordering modifier from script target paths.
     target=$(dirname "$rel")/$(printf '%s\n' "$base" \
-      | sed -E 's/^run_(once|onchange)_//' \
+      | sed -E 's/^run_((once|onchange)_)?//' \
       | sed -E 's/^(before|after)_//')
     if ! printf '%s\n' "$managed" | grep -qxF "$target"; then
       echo "$own script not in managed list with all modules on: $rel (expected target $target)" >&2

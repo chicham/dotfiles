@@ -1,11 +1,10 @@
 function _fuzzy_complete_insert --description 'Replace the current token with a chosen candidate, matching native fish escaping and trailing-space rules'
     set -l cand $argv[1]
-    # The token as the picker matched it: already stripped of any opening
-    # quote the user typed. Falls back to the raw text so the function stays
-    # callable on its own.
+    # The token as the picker matched it, without an opening quote. Falls
+    # back to the command line so the function stays callable on its own.
     set -l token $argv[2]
     if not set -q argv[2]
-        set token (commandline -t)
+        set token (string replace -r '^[\'"]' '' -- (commandline -t))
     end
 
     # fish appends a space after an unambiguous completion so the next arg
@@ -24,7 +23,7 @@ function _fuzzy_complete_insert --description 'Replace the current token with a 
     # The whole token is replaced, as fish's own Tab does, and the cursor
     # lands right after the inserted candidate.
     set -l start (math (commandline -C) - (string length -- (commandline -ct)))
-    commandline -t -- $escaped$suffix
+    commandline -t -- "$escaped$suffix"
     commandline -C (math $start + (string length -- "$escaped$suffix"))
     commandline -f repaint
 end

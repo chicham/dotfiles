@@ -1,16 +1,35 @@
 # chezmoi:template:left-delimiter="# [[" right-delimiter="]] #"
-# [[ if eq .chezmoi.os "linux" ]] #
+# [[ $modules := includeTemplate "modules" . | fromJson ]] #
+# [[/* CI passes --override-data '{"ciSkipExternals":true}': --exclude=externals
+#      does not stop chezmoi from downloading the archives, an empty file does. */]] #
+# [[ if and (eq .chezmoi.os "linux") (not (get . "ciSkipExternals")) ]] #
 # External dependencies managed by chezmoi for Linux systems
 # Reference: https://www.chezmoi.io/reference/special-files-and-directories/chezmoiexternal-format/
 
 # [[ $rustArch := (eq .chezmoi.arch "amd64" | ternary "x86_64" "aarch64") ]] #
 # [[ $fzfArch := (eq .chezmoi.arch "amd64" | ternary "amd64" "arm64") ]] #
-# [[ $libc := "gnu" ]] #
-# [[ if eq .chezmoi.arch "arm64" ]] #
-#   [[ $libc = "musl" ]] #
+# [[/* Empty on an arch runme publishes no Linux build for, which skips it. */]] #
+# [[ $runmeArch := get (dict "amd64" "x86_64" "arm64" "arm64") .chezmoi.arch ]] #
+
+# fish - the default shell; the release's static build, so nothing is compiled.
+# run_onchange_z-install-fish.sh starts it from bash and zsh.
+[".local/bin/fish"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "fish-shell/fish-shell" (printf "fish-*-linux-%s.tar.xz" $rustArch) | quote ]] #
+  executable = true
+  path = "fish"
+
+# [[ if and (has "runme" $modules) $runmeArch ]] #
+# runme - runs the named shell blocks of README.md and CHEATSHEET.md.
+# Its arm64 asset is named "arm64", not the "aarch64" of $rustArch.
+[".local/bin/runme"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "runmedev/runme" (printf "runme_linux_%s.tar.gz" $runmeArch) | quote ]] #
+  executable = true
+  path = "runme"
 # [[ end ]] #
 
-# [[ if has "editor" .modules ]] #
+# [[ if has "editor" $modules ]] #
 # Neovim AppImage
 [".local/bin/nvim"]
   type = "file"
@@ -19,13 +38,43 @@
   executable = true
 # [[ end ]] #
 
+# [[ $codeCliOs := dict "amd64" "cli-alpine-x64" "arm64" "cli-alpine-arm64" "arm" "cli-linux-armhf" ]] #
+# [[ if and (has "code_cli" $modules) (hasKey $codeCliOs .chezmoi.arch) ]] #
+# VS Code CLI - `code-cli tunnel` opens this machine from VS Code anywhere.
+# Installed as code-cli so it never shadows the `code` of the desktop app
+# (vscode module), which the extension install relies on. The URL names no
+# file, so the format is stated; a fixed URL is fetched again only once
+# refreshPeriod has passed. Microsoft builds it for these arches only; any
+# other gets none rather than a binary that cannot run.
+[".local/bin/code-cli"]
+  type = "archive-file"
+  url = # [[ printf "https://code.visualstudio.com/sha/download?build=stable&os=%s" (get $codeCliOs .chezmoi.arch) | quote ]] #
+  format = "tar.gz"
+  refreshPeriod = "672h"
+  executable = true
+  path = "code"
+# [[ end ]] #
+
+# [[ if has "codex" $modules ]] #
+# Codex CLI - OpenAI's coding agent. The static musl build runs on any distro;
+# its archive holds one binary named after the target triple.
+[".local/bin/codex"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "openai/codex" (printf "codex-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
+  executable = true
+  path = # [[ printf "codex-%s-unknown-linux-musl" $rustArch | quote ]] #
+# [[ end ]] #
+
+# [[ if has "shell_tools" $modules ]] #
 # eza - A modern replacement for 'ls'
 [".local/bin/eza"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "eza-community/eza" (printf "eza_%s-unknown-linux-gnu.zip" $rustArch) | quote ]] #
   executable = true
   path = "eza"
+# [[ end ]] #
 
+# [[ if has "shell_tools" $modules ]] #
 # bat - A cat clone with syntax highlighting
 [".local/bin/bat"]
   type = "archive-file"
@@ -33,7 +82,9 @@
   executable = true
   stripComponents = 1
   path = "bat"
+# [[ end ]] #
 
+# [[ if has "shell_tools" $modules ]] #
 # fd - A simple, fast and user-friendly alternative to 'find'
 [".local/bin/fd"]
   type = "archive-file"
@@ -41,8 +92,19 @@
   executable = true
   stripComponents = 1
   path = "fd"
+# [[ end ]] #
 
-# [[ if has "git_advanced" .modules ]] #
+# mergiraf - A syntax-aware merge tool
+# Hosted on Codeberg, which has no chezmoi helper analogous to
+# gitHubLatestReleaseAssetURL; the tag is pinned in .chezmoidata/versions.yaml
+# instead of being looked up at render time.
+[".local/bin/mergiraf"]
+  type = "archive-file"
+  url = # [[ printf "https://codeberg.org/mergiraf/mergiraf/releases/download/%s/mergiraf_%s-unknown-linux-gnu.tar.gz" .versions.mergiraf $rustArch | quote ]] #
+  executable = true
+  path = "mergiraf"
+
+# [[ if has "git_advanced" $modules ]] #
 # difftastic - A structural diff tool
 [".local/bin/difft"]
   type = "archive-file"
@@ -50,21 +112,7 @@
   executable = true
   path = "difft"
 
-# mergiraf - A syntax-aware merge tool
-# Pinned: chezmoi has no Codeberg release helper, and an API lookup at render
-# time makes every render depend on codeberg.org being reachable.
-# The pin lives here because .chezmoidata is not loaded under
-# `chezmoi execute-template --init`, which renders this file in tests.
-# To bump: take a tag from https://codeberg.org/mergiraf/mergiraf/releases that
-# ships mergiraf_{x86_64,aarch64}-unknown-linux-gnu.tar.gz.
-# [[ $mergirafTag := "v0.20.0" ]] #
-[".local/bin/mergiraf"]
-  type = "archive-file"
-  url = # [[ printf "https://codeberg.org/mergiraf/mergiraf/releases/download/%s/mergiraf_%s-unknown-linux-gnu.tar.gz" $mergirafTag $rustArch | quote ]] #
-  executable = true
-  path = "mergiraf"
-
-# jj - Jujutsu version control
+# jj - Git-compatible version control system
 [".local/bin/jj"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "jj-vcs/jj" (printf "jj-v*-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
@@ -84,6 +132,41 @@
   path = "git-lfs"
 # [[ end ]] #
 
+# [[ if has "git_advanced" $modules ]] #
+# lazygit - Terminal UI for git
+[".local/bin/lazygit"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "jesseduffield/lazygit" (printf "lazygit_*_linux_%s.tar.gz" (eq .chezmoi.arch "amd64" | ternary "x86_64" "arm64")) | quote ]] #
+  executable = true
+  path = "lazygit"
+# [[ end ]] #
+
+# [[ if has "kubernetes" $modules ]] #
+# k9s - Terminal UI for Kubernetes clusters; kubectl comes from install-kubectl.sh
+[".local/bin/k9s"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "derailed/k9s" (printf "k9s_Linux_%s.tar.gz" $fzfArch) | quote ]] #
+  executable = true
+  path = "k9s"
+# [[ end ]] #
+
+# [[ if has "data" $modules ]] #
+# DuckDB - In-process SQL database, queries CSV and Parquet files directly
+[".local/bin/duckdb"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "duckdb/duckdb" (printf "duckdb-cli-linux-%s.tar.gz" $fzfArch) | quote ]] #
+  executable = true
+  path = "duckdb"
+# [[ end ]] #
+
+# [[ if has "herdr" $modules ]] #
+# herdr - terminal workspace for coding agents; the release asset is the bare binary.
+[".local/bin/herdr"]
+  type = "file"
+  url = # [[ gitHubLatestReleaseAssetURL "herdrdev/herdr" (printf "herdr-linux-%s" $rustArch) | quote ]] #
+  executable = true
+# [[ end ]] #
+
 # starship - The minimal, blazing-fast, and infinitely customizable prompt for any shell
 [".local/bin/starship"]
   type = "archive-file"
@@ -91,7 +174,11 @@
   executable = true
   path = "starship"
 
-# [[ if has "terminal" .modules ]] #
+# [[/* A desktop app needs a desktop: the same rule as the VS Code install in
+#      .chezmoiscripts/linux/run_install-vscode.sh. That script checks at run
+#      time; an external can only check here, when the apply renders it. */]] #
+# [[ $display := and (not (env "CODESPACES")) (or (env "DISPLAY") (env "WAYLAND_DISPLAY")) ]] #
+# [[ if and $display (has "ghostty" $modules) ]] #
 # ghostty - A fast, feature-rich, and cross-platform terminal emulator
 [".local/bin/ghostty"]
   type = "file"
@@ -99,14 +186,23 @@
   executable = true
 # [[ end ]] #
 
+# fnm - Fast Node Manager; run_onchange_after_install-node.sh installs Node LTS with it
+[".local/bin/fnm"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "Schniz/fnm" (eq .chezmoi.arch "amd64" | ternary "fnm-linux.zip" "fnm-arm64.zip") | quote ]] #
+  executable = true
+  path = "fnm"
+
+# [[ if has "shell_tools" $modules ]] #
 # fzf - A command-line fuzzy finder
 [".local/bin/fzf"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "junegunn/fzf" (printf "fzf-*-%s_%s.tar.gz" "linux" $fzfArch) | quote ]] #
   executable = true
   path = "fzf"
+# [[ end ]] #
 
-# [[ if has "atuin" .modules ]] #
+# [[ if has "atuin" $modules ]] #
 # atuin - Magical shell history
 [".local/bin/atuin"]
   type = "archive-file"
@@ -116,12 +212,23 @@
   path = "atuin"
 # [[ end ]] #
 
+# [[ if has "shell_tools" $modules ]] #
+# ripgrep - A fast recursive search tool (binary name: rg). The musl archive is the only
+# x86_64 Linux build ripgrep publishes, and aarch64 has it too, so one pattern fits both.
+[".local/bin/rg"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "BurntSushi/ripgrep" (printf "ripgrep-*-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
+  executable = true
+  stripComponents = 1
+  path = "rg"
+
 # zoxide - A smarter cd command
 [".local/bin/zoxide"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "ajeetdsouza/zoxide" (printf "zoxide-*-%s-unknown-linux-musl.tar.gz" $rustArch) | quote ]] #
   executable = true
   path = "zoxide"
+# [[ end ]] #
 
 # uv - An extremely fast Python package installer and resolver
 [".local/bin/uv"]
@@ -138,6 +245,7 @@
   stripComponents = 1
   path = "uvx"
 
+# [[ if has "cli_extras" $modules ]] #
 # dust - More intuitive version of du in Rust
 [".local/bin/dust"]
   type = "archive-file"
@@ -145,25 +253,52 @@
   executable = true
   stripComponents = 1
   path = "dust"
+# [[ end ]] #
 
+# [[ if has "cli_extras" $modules ]] #
 # bottom - A customizable cross-platform graphical process/system monitor
 [".local/bin/btm"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "ClementTsang/bottom" (printf "bottom_%s-unknown-linux-*.tar.gz" $rustArch) | quote ]] #
   executable = true
   path = "btm"
+# [[ end ]] #
 
+# [[ if has "cli_extras" $modules ]] #
 # rip2 - A safe and ergonomic rm replacement (binary name: rip)
 [".local/bin/rip"]
   type = "archive-file"
   url = # [[ gitHubLatestReleaseAssetURL "MilesCranmer/rip2" (printf "rip-Linux-%s-*.tar.gz" $rustArch) | quote ]] #
   executable = true
   path = "rip"
+# [[ end ]] #
 
+# [[ if has "shell_tools" $modules ]] #
 # direnv - Unclutter your .profile
 [".local/bin/direnv"]
   type = "file"
   url = # [[ gitHubLatestReleaseAssetURL "direnv/direnv" (printf "direnv.linux-%s" .chezmoi.arch) | quote ]] #
   executable = true
+# [[ end ]] #
+
+# [[ if has "terraform" $modules ]] #
+# Terraform - infrastructure-as-code CLI.
+# HashiCorp releases are not on GitHub, so the version is pinned in
+# .chezmoidata/versions.yaml instead of being looked up at render time.
+[".local/bin/terraform"]
+  type = "archive-file"
+  url = # [[ printf "https://releases.hashicorp.com/terraform/%s/terraform_%s_linux_%s.zip" .versions.terraform .versions.terraform .chezmoi.arch | quote ]] #
+  executable = true
+  path = "terraform"
+# [[ end ]] #
+
+# [[ if has "opentofu" $modules ]] #
+# OpenTofu - open-source alternative to Terraform
+[".local/bin/tofu"]
+  type = "archive-file"
+  url = # [[ gitHubLatestReleaseAssetURL "opentofu/opentofu" (printf "tofu_*_linux_%s.tar.gz" .chezmoi.arch) | quote ]] #
+  executable = true
+  path = "tofu"
+# [[ end ]] #
 
 # [[ end ]] #
