@@ -17,7 +17,10 @@ function jj-sync --description 'Local only: rebase my arm and every arm no works
         # Commits under a peer's working copy belong to its arm too (I stacked on it).
         # Working copies on or above wip (the legacy root) see every arm and are ignored.
         set -l shared (jj $repo_args log --no-graph -r 'chain(@) & ::(working_copies() ~ @ ~ wip_area())' -T $line)
-        if set -q shared[1]
+        if test -n "$(jj $repo_args log --no-graph -r 'chain(@) & merges()' -T commit_id)"
+            echo "sync: my arm holds a merge, which sync would break; for an upstream merge run jj upstream" >&2
+            set failed 1
+        else if set -q shared[1]
             echo "sync: my arm sits on another workspace's commits; its owner syncs them first:" >&2
             printf '  %s\n' $shared >&2
             set failed 1

@@ -315,6 +315,9 @@ function __jj_mm_root_ok --argument-names repo
                 __jj_mm_block "no revision matches "(string join ' ' -- $revs)
                 return 2
             end
+            if test "$args[1]" = rebase
+                __jj_mm_keeps_parents $repo "$union" $args[2..-1]; or return 2
+            end
             # The named revisions must be orphan arms. Rewriting one also rewrites its
             # descendants; wip and what sits above it carry no content of their own (the next
             # `jj wip` rebuilds them), so only those descendants are exempt.
@@ -384,13 +387,28 @@ function __jj_mm_root_ok --argument-names repo
     return 1
 end
 
-function __jj_mm_deploy_names --argument-names repo --description 'Deploy bookmark names: every git remote but origin'
+function __jj_mm_keeps_parents --argument-names repo union --description 'Block a rebase of a merge onto a single destination'
+    # $argv[3..-1] are the rebase arguments. 0 allowed, 1 blocked (already explained).
+    set -l onto (string match -r -- '^(-[od].*|--(onto|destination)(=.*)?)$' $argv[3..-1] | string match -- '-*')
+    test (count $onto) -ge 2; and return 0
+    set -l hits (__jj_mm_revs $repo "roots($union) & merges() ~ wip_area()")
+    or begin
+        __jj_mm_block "could not evaluate the revisions rebase rewrites; pass literal revsets:" $hits
+        return 1
+    end
+    set -q hits[1]; or return 0
+    __jj_mm_block "rebasing a merge onto one destination drops its other parent:" \
+        (string replace -r '^' '    ' -- $hits) "  fix: jj -R $repo upstream"
+    return 1
+end
+
+function __jj_mm_deploy_names --argument-names repo --description 'Deploy bookmark names: every git remote but origin and upstream'
     set -l listed (jj -R $repo --ignore-working-copy --no-pager --color never git remote list 2>&1)
     or begin
         printf '%s\n' $listed
         return 1
     end
-    string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|git)?$'
+    string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|upstream|git)?$'
     return 0
 end
 
@@ -420,7 +438,8 @@ function __jj_mm_explain --argument-names rule repo
   (jj -R $repo squash --into <my tip>), then jj -R $repo new <my tip>.
   New arms start from main: jj -R $repo new main"
         case mm_merges
-            echo "a merge inside the arm. An arm is one linear chain off main."
+            echo "a merge inside the arm. An arm is one linear chain off main; its only merge may be its root,
+  of the current main and upstream. fix: jj -R $repo upstream"
         case mm_stale
             echo "the arm does not start on the current main. fix: jj -R $repo sync"
         case mm_conflicts
@@ -511,7 +530,7 @@ function __jj_mm_own_only --argument-names repo
             case -s --source -r --revision --revisions -c --changes-in
                 set -a revs $val
             case -b --branch
-                set -a revs "(main..$val)::"
+                set -a revs "(main..$val ~ upstream_trunk())::"
         end
     end
     # What each command rewrites, by its default source: absorb and squash take @ (squash
@@ -532,7 +551,7 @@ function __jj_mm_own_only --argument-names repo
                 set union "(("(string join ' | ' -- $from)") | ("(string join ' | ' -- $into)")) & mutable()"
             end
         case rebase
-            set -q revs[1]; or set revs '(main..@)::'
+            set -q revs[1]; or set revs '(main..@ ~ upstream_trunk())::'
             # -s/-r name roots; their descendants move too (-b already carries its own ::).
             set union "("(string join ' | ' -- $revs)")"
         case abandon
@@ -548,6 +567,9 @@ function __jj_mm_own_only --argument-names repo
                 contains -- $sub sign unsign simplify-parents converge run; and set revs 'mutable()'
             end
             set union "("(string join ' | ' -- $revs)")"
+    end
+    if test $sub = rebase
+        __jj_mm_keeps_parents $repo "$union" $argv[3..-1]; or return 1
     end
     # On a scratch above wip I have no arm of my own: everything below wip is a peer's.
     set -l mine 'chain(@)'

@@ -24,6 +24,8 @@ Invariants: they hold even when no skill is loaded. Procedure lives in the skill
   and may hold conflicts; `jj wip` rebuilds it (runs unasked), as do sync and land. Each deploy
   bookmark holds its own conflict-free merge of a subset of the arms, and only `jj deploy` moves it (ask
   first, it pushes). Never build merges by hand.
+- **Upstream:** only `jj upstream` merges `main@upstream`, as the root of an arm; `jj land` lands it.
+  Never write to the `upstream` remote.
 - **Resolve a conflict between arms in your own workspace.** Rebase your arm onto the other arm's tip and
   resolve there. Never put `@` on `wip` (the guard blocks it). After every land, sync or rebase,
   `conflicts() & mutable() ~ wip_area()` must be empty.

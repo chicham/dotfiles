@@ -80,9 +80,15 @@ push = ["util", "exec", "--", "fish", "-c", "jj-push $argv", "--"]
 # workspaces' arms, `--all` every arm that passes. Only `--drop NAME` removes an arm: a deploy
 # that would lose one (conflict, broken rule) is refused. `--strict` fails on any left-out arm;
 # `--no-push` gates the deploy merge and discards it; the deploy remote is `--remote NAME`,
-# else $JJ_DEPLOY_REMOTE, else the only git remote other than origin. One deploy or wip
-# rebuild at a time (lock in .jj). Logic: ~/.config/fish/functions/deploy.fish.
+# else $JJ_DEPLOY_REMOTE, else the only git remote other than origin and upstream. One deploy
+# or wip rebuild at a time (lock in .jj). Logic: ~/.config/fish/functions/deploy.fish.
 deploy = ["util", "exec", "--", "fish", "-c", "deploy $argv", "--"]
+
+# Merge the `main` of the remote `upstream` into my arm: fetch it, then make @ the merge of
+# main and main@upstream, or rebase the arm's existing merge onto both. Conflicts go through
+# automerge; the rest stay in the merge. Never pushes; `jj land` moves main to the result.
+# Logic: ~/.config/fish/functions/jj-upstream.fish.
+upstream = ["util", "exec", "--", "fish", "-c", "jj-upstream", "--"]
 
 # Local only: rebuild wip as the merge of every arm tip (plus main unless a tip contains it).
 # Arms that change the same lines leave wip conflicted. sync and land run it too.
@@ -185,7 +191,13 @@ label(if(current_working_copy, "working_copy"),
 # --- Arms -------------------------------------------------------------------------
 # An arm is a linear chain off main, built in one workspace. Its commits up to x
 # (a deliberate stack also includes the arm it sits on).
-"chain(x)" = "main..x"
+"chain(x)" = "main..x ~ upstream_trunk()"
+# The project this repo customizes: the history of `main` on the remote `upstream`, empty
+# without one. It is base, never part of an arm. `jj upstream` merges it into an arm.
+"upstream_trunk()" = '::remote_bookmarks(exact:"main", exact:"upstream")'
+# The one merge an arm may hold: its root, with the current main and an upstream commit as
+# parents. It stops matching once main moves; `jj upstream` rebases it.
+"upstream_merge(x)" = 'roots(chain(x)) & merges() & children(bookmarks(exact:"main")) & children(upstream_trunk() ~ ::main)'
 # The last described commit of x's arm: what lands, gets a PR, or is deployed.
 "tip(x)" = 'heads(chain(x) ~ description(exact:""))'
 # wip, the deploy merges, and what sits above them. None of it belongs to an arm; the deploy
@@ -198,7 +210,7 @@ label(if(current_working_copy, "working_copy"),
 # provenance/preserve/restore/* bookmarks are never arms.
 "arm_tips()" = '''heads(mutable() ~ ::main ~ ::landing() ~ wip_area() ~ description(exact:"") ~ description(glob:"wip*") ~ description(glob:"scratch*") ~ description(glob:"private:*") ~ ::bookmarks(glob:"provenance/*") ~ ::bookmarks(glob:"preserve/*") ~ ::bookmarks(glob:"restore/*"))'''
 # Every commit on every arm.
-"arms()" = "(main..arm_tips()) ~ ::landing()"
+"arms()" = "(main..arm_tips()) ~ ::landing() ~ upstream_trunk()"
 # Work `jj deploy` leaves out: content in undescribed commits (an agent mid-edit in
 # its `@`) that no arm tip contains. jj refuses to push undescribed commits, so they
 # cannot be deployed until described.
@@ -210,17 +222,18 @@ label(if(current_working_copy, "working_copy"),
 "orphan_arms()" = "arms() ~ ::(working_copies() ~ wip_area()) ~ divergent()"
 # The first commit of each orphan arm that sits on an older main commit: what `jj pull`
 # and `jj land` rebase onto main. A root sitting on another arm (a stack) is not stale.
-"stale_orphans()" = "roots(orphan_arms()) & (::main ~ main)+"
+# A merge is left out: rebasing it onto main alone would drop its other parent.
+"stale_orphans()" = "(roots(orphan_arms()) & (::main ~ main)+) ~ merges()"
 
 # --- Megamerge gates: each returns the offending commits; empty = rule holds -------
 # `x` is the arm tip being extended (`@` for `jj commit`, the parent for `jj new`).
 # Checked before every `jj commit`/`jj new` by the Claude Code hook
 # ~/.config/fish/functions/jj-megamerge-guard.fish, and per arm by `jj deploy`.
-"mm_merges(x)" = "chain(x) & merges()"
+"mm_merges(x)" = "(chain(x) & merges()) ~ upstream_merge(x)"
 # The arm's first commit does not sit on the current main: stale base, or the arm
 # sits on unlanded commits that are not another arm's tip. Work stacked on what landed
 # on `landing` is not stale: that bookmark is held back from main on purpose.
-"mm_stale(x)" = "roots(chain(x))- ~ main ~ ::landing()"
+"mm_stale(x)" = "roots(chain(x))- ~ main ~ ::landing() ~ upstream_merge(x)-"
 "mm_conflicts(x)" = "chain(x) & conflicts()"
 # Arm tips built on top of x: extending x would fork them (x is mid-arm, or another
 # arm deliberately stacked on it). `x ~ ::main` keeps `jj new main` from matching
@@ -277,7 +290,7 @@ label(if(current_working_copy, "working_copy"),
 # from a commit that is not pushed yet. Rewriting or pushing local main would leave that
 # arm on an old copy, so only `main` may have extra children between it and main@origin.
 # The guard blocks `jj git push` of main while this is non-empty.
-"mm_unpushed_forks()" = "(unpushed() ~ main) & parents(mutable() ~ ::main)"
+"mm_unpushed_forks()" = "(unpushed() ~ main ~ upstream_trunk()) & parents(mutable() ~ ::main)"
 # Pushed commits other than main that a local arm commit has as parent: an arm forking off
 # old pushed history, so main@origin would have a second descendant chain. Remote-tracked
 # branches (dependabot/*, other people's PR branches) root in pushed history by design and

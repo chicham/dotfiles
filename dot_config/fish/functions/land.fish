@@ -77,7 +77,7 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     end
     # Everything the arm adds on top of the destination, minus the immutable `landing`
     # commits it may be stacked on: those cannot be rebased or conflict-checked.
-    set -l chain "(($dest)..$tip ~ ::landing())"
+    set -l chain "(($dest)..$tip ~ ::landing() ~ upstream_trunk())"
 
     # A peer's working copy on one of these commits means they belong to its arm too
     # (I stacked on it): landing them is the owner's call, and rebasing them stales it.
@@ -101,7 +101,16 @@ function land --wraps 'jj log -r' --description 'Land my arm: rebase it onto the
     # mm_stale, which is about main). A parent on `landing` that still descends from the
     # destination is not stale (the land advances through it); once the destination
     # moved past it, the mutable part is rebased onto the destination, landing stays put.
-    if test -n "$(jj $repo_args log --no-graph -r "roots($chain)- ~ ($dest) ~ (::landing() & ($dest)::)" -T commit_id)"
+    # A merge is never rebased here (`-o <dest>` alone drops its other parent): only the
+    # upstream merge sitting on the current main lands.
+    if test -n "$(jj $repo_args log --no-graph -r "$chain & merges()" -T commit_id)"
+        set -l bad (jj $repo_args log --no-graph -r "mm_merges($tip)" -T $line)
+        or return
+        if test "$bm" != main; or set -q bad[1]
+            echo "land: the arm holds a merge that is not an upstream merge on the current main; run jj upstream, or remove the merge" >&2
+            return 1
+        end
+    else if test -n "$(jj $repo_args log --no-graph -r "roots($chain)- ~ ($dest) ~ (::landing() & ($dest)::)" -T commit_id)"
         jj $repo_args rebase -s "roots($chain)" -o $dest
         or return
     end

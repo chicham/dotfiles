@@ -33,7 +33,7 @@ function deploy --description 'Merge the deployed arms into a deploy merge and p
         set remote $JJ_DEPLOY_REMOTE
     else
         set -l listed (jj $repo_args git remote list); or return
-        set -l others (string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|git)?$')
+        set -l others (string replace -r '\s.*' '' -- $listed | string match -v -r '^(origin|upstream|git)?$')
         if test (count $others) -ne 1
             set -q others[1]; or set others none
             echo "deploy: no default remote: need exactly one git remote other than origin (found: $others). Pass --remote NAME or set JJ_DEPLOY_REMOTE." >&2
@@ -41,8 +41,8 @@ function deploy --description 'Merge the deployed arms into a deploy merge and p
         end
         set remote $others[1]
     end
-    if contains -- "$remote" '' origin git main wip
-        echo "deploy: '$remote' cannot be the deploy remote (origin, git, main and wip are refused)." >&2
+    if contains -- "$remote" '' origin upstream git main wip
+        echo "deploy: '$remote' cannot be the deploy remote (origin, upstream, git, main and wip are refused)." >&2
         return 1
     end
 
