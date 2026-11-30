@@ -88,7 +88,6 @@ Fish, Starship, Git, bat, eza, fd, fzf, ripgrep, zoxide, rip2, dust, bottom, dir
 | `colima` | Colima | Container runtime (darwin only) |
 | `aerospace` | AeroSpace | Tiling window manager (darwin only) |
 | `onepassword` | 1Password, 1Password CLI | Password manager (darwin only) |
-| `agent_skills` | [`gh skill`](https://cli.github.com/manual/gh_skill) sync | Installs and keeps up to date every skill declared in the private `artefactory/skills` companion repo (org-internal, not publicly linkable) — its own custom skills, plus its curated list of recommended external skills |
 
 ### Changing Modules
 
@@ -117,7 +116,6 @@ Re-run `chezmoi init` to update your module selection, then `chezmoi apply`.
 - 🐋 **Container Development** (`cloud`) - [Colima](https://github.com/abiosoft/colima) for running Docker containers on macOS without Docker Desktop
 - ⏰ **Shell History** (`atuin`) - [Atuin](https://atuin.sh/) syncs your command history across machines with powerful search
 - 📁 **Smart Navigation** - [Zoxide](https://github.com/ajeetdsouza/zoxide) learns your most-used directories for instant navigation
-- 🧠 **Agent Skills** (`agent_skills`) - every `chezmoi apply` runs [`gh skill update --all`](https://cli.github.com/manual/gh_skill) then `gh skill install` for every agent the team uses (`claude-code`, `github-copilot`, `codex`, `gemini-cli`). Never `--force`: a name collision with a skill you authored or installed yourself is left alone, not overwritten; only skills already tracked by `gh skill` get updated. The skill list itself isn't in this repo — it installs every custom skill authored in the private companion repo `artefactory/skills` (org-internal, not publicly linkable), plus every skill listed in that repo's `recommended-skills.txt` (pointers to external repos, never vendored). Add or remove a skill there, not here. Reuses the same authenticated `gh` chezmoi init already requires; silently skipped if `gh` isn't authenticated. Config: `.chezmoidata/agent_skills.yaml`
 
 ## What Files Will Be Created/Modified
 
@@ -167,18 +165,6 @@ Re-run `chezmoi init` to update your module selection, then `chezmoi apply`.
 - `~/.local/bin/rex-agent` - start a Claude Code agent in its own Rex window (or split pane) of the project's session, optionally in a new jj workspace; prints the window and block ids as JSON
 - `~/.local/bin/rex-session` - print or create the Rex session of the project holding a directory
 - `~/.config/rex/scripts/tab-pick` - fzf popup that jumps to any tab in any session by name (bound to `Ctrl+A s`)
-
-### Agent Skills
-- `~/.claude/skills/` - [Agent Skills](https://agentskills.io/specification) installed with `gh skill`, **not** tracked by chezmoi
-- `.chezmoidata/skills.yaml` - the manifest of source repositories to install from
-- `.chezmoiscripts/run_onchange_after_install-agent-skills.sh.tmpl` - installs them on `chezmoi apply`
-
-Personally authored skills live in a separate private repository, `chicham/skills`,
-and are installed from its published releases like any third-party skill. That repository is
-marked `all: true` in the manifest, so the script discovers its skills from the repository at
-install time — publishing a new skill there installs it here with no dotfiles change. Third-party
-repositories name the wanted subset explicitly, since they carry far more skills than are wanted.
-Refresh everything with `gh skill update --all`.
 
 ### macOS Window Manager
 - `~/.config/aerospace/aerospace.toml` *(macOS)* - AeroSpace window manager ([AeroSpace Documentation](https://nikitabobko.github.io/AeroSpace/)) (requires `macos_desktop` module)

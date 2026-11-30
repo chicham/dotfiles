@@ -129,7 +129,6 @@ Managed with `gh skill` (GitHub CLI 2.93+). The `skills` alias is shorthand for 
 | Install one skill | `skills install chicham/skills jj --agent claude-code --scope user` | Lands in `~/.claude/skills/jj/` |
 | Pin to a release | `skills install chicham/skills jj --pin v2026.08.0` | Otherwise resolves the latest tagged release |
 | Update everything | `skills update --all` | Refreshes every installed skill from its source |
-| Reinstall from the manifest | `chezmoi apply` | Re-runs the install script when `.chezmoidata/skills.yaml` changes |
 
 Authoring your own skills, in [`chicham/skills`](https://github.com/chicham/skills):
 
@@ -139,9 +138,7 @@ Authoring your own skills, in [`chicham/skills`](https://github.com/chicham/skil
 | Bump the version | `bump-my-version bump patch` | CalVer `YYYY.0M.PATCH`; commits but does not tag |
 | Cut a release | `gh skill publish --tag v2026.08.0` | Tags the commit and creates the GitHub release |
 
-> Skills are **not** tracked by chezmoi — `gh skill` owns `~/.claude/skills/`. Chezmoi only
-> carries the manifest (`.chezmoidata/skills.yaml`) and the script that installs from it, so a
-> fresh machine ends up with the same set.
+> Skills are **not** managed by the dotfiles: `gh skill` owns `~/.claude/skills/`.
 
 ## Git & Version Control
 
@@ -243,24 +240,6 @@ any unrecognized subcommand passes through to `tuicr` directly.
 | `review pr <n>` | A GitHub PR |
 | `review list` | Persisted review sessions |
 | `review comments` | Comments stored in a session |
-
-### Agent Skills (`gh skill`, `agent_skills` module)
-
-Every `chezmoi apply` runs `gh skill update --all`, then installs every custom skill
-from the private `artefactory/skills` companion repo plus every skill listed in its
-`recommended-skills.txt` (external pointers, never vendored), for each agent the team
-uses (`claude-code`, `github-copilot`, `codex`, `gemini-cli`) — never `--force`, so a
-name collision with a skill you authored yourself is left alone. Requires an
-authenticated `gh` and read access to `artefactory/skills`.
-
-| Task | Command |
-|------|---------|
-| Add/remove a skill (custom or recommended) | edit `artefactory/skills` (`skills/` or `recommended-skills.txt`), not this repo |
-| Edit agent targets | `.chezmoidata/agent_skills.yaml` |
-| Check for updates (read-only) | `gh skill update --dry-run` |
-| Install one more, for one agent | `gh skill install <owner>/<repo> <skill> --agent codex --scope user` |
-| Publish a new org skill | `gh skill publish --tag vX.Y.Z` from a clone of `artefactory/skills` |
-| Force-refresh now | `chezmoi apply` (or re-run the script directly) |
 
 ### Git Shortcuts
 
