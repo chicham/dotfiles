@@ -147,6 +147,8 @@ packages:
           - 'lazydocker'
         casks: []
       aerospace:
+        taps:
+          - 'nikitabobko/tap'
         brews: []
         casks:
           - 'nikitabobko/tap/aerospace'
