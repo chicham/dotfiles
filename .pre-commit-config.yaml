@@ -8,10 +8,13 @@ repos:
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
+        # modulesVersion is read verbatim by templates: no final newline.
+        exclude: ^\.chezmoitemplates/modulesVersion$
       - id: check-yaml
       - id: check-toml
       - id: check-json
       - id: check-added-large-files
+        exclude: ^docs/images/terminal-demo\.png$
       - id: check-merge-conflict
       - id: check-executables-have-shebangs
       - id: detect-private-key
@@ -25,6 +28,8 @@ repos:
     hooks:
       - id: shfmt
         args: [-w, -i, '2', -ci, -bn, -sr]
+        # Tests and the files kept identical to upstream are not reformatted.
+        exclude: ^(tests/|(offer-star|select-modules)\.sh$|\.chezmoiscripts/run_after_install-pi\.sh$|\.claude/skills/artefiles/scripts/check-module\.sh$)
 
   # Check for spelling mistakes
   - repo: https://github.com/codespell-project/codespell

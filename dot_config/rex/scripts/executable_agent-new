@@ -38,12 +38,30 @@ main() {
   local repo=$PWD name="" popup=0
   while (($#)); do
     case $1 in
-      -r | --repo) repo=$2; shift 2 ;;
-      --popup) popup=1; shift ;;
-      -h | --help) usage; return 0 ;;
-      --) shift; break ;;
-      -*) usage >&2; return 2 ;;
-      *) name=$1; shift ;;
+      -r | --repo)
+        repo=$2
+        shift 2
+        ;;
+      --popup)
+        popup=1
+        shift
+        ;;
+      -h | --help)
+        usage
+        return 0
+        ;;
+      --)
+        shift
+        break
+        ;;
+      -*)
+        usage >&2
+        return 2
+        ;;
+      *)
+        name=$1
+        shift
+        ;;
     esac
   done
   local cmd=("$@")
@@ -57,7 +75,7 @@ main() {
   fi
 
   local root
-  root=$(jj -R "$repo" root 2>/dev/null) || die 1 "$repo is not inside a jj repo"
+  root=$(jj -R "$repo" root 2> /dev/null) || die 1 "$repo is not inside a jj repo"
 
   if [[ -z $name ]] && ((popup)); then
     name=$(popup_prompt "new agent in ${root##*/}: workspace name") || return 130
@@ -74,7 +92,7 @@ main() {
   # `rex run` skips interactive shell config, so direnv never loads the repo's
   # .envrc, which owns the environment (venv, VCS_VERSIONING_DISABLE_JJ...).
   local env=()
-  if command -v direnv >/dev/null; then
+  if command -v direnv > /dev/null; then
     env=(direnv exec "$ws")
   fi
   rex run --cwd "$ws" --label "$name" -- "${env[@]}" "${cmd[@]}"

@@ -27,22 +27,22 @@ usage() {
 # One "SESSION_ID<TAB>WINDOW_ID<TAB>name" line per tab.
 menu() {
   local sid wid own bid label title
-  rex ls --json | jq -r '.sessions[].session_id' |
-    while read -r sid; do
+  rex ls --json | jq -r '.sessions[].session_id' \
+    | while read -r sid; do
       # own: the tab's label unless it is Rex's default; label: the focused
       # pane's Rex label. "-" stands in for empty so read keeps the columns.
-      rex window ls -s "$sid" --json </dev/null | jq -r '
+      rex window ls -s "$sid" --json < /dev/null | jq -r '
         .windows[] | .focused_block_id as $f
         | [.window_id,
            (if (.label // "" | test("^(Window [0-9a-f]{8})?$")) then "-" else .label end),
            ($f // "-"),
            ([.layers[].blocks[] | select(.block_id == $f) | .label // empty] | first // "-")]
-        | @tsv' |
-        while IFS=$'\t' read -r wid own bid label; do
+        | @tsv' \
+        | while IFS=$'\t' read -r wid own bid label; do
           title=$own
           if [[ $title == - && $bid != - ]]; then
-            title=$(rex do -s "$sid" -b "$bid" com.superlogical.terminal.title </dev/null 2>/dev/null |
-              jq -r '.title // empty' 2>/dev/null) || title=
+            title=$(rex do -s "$sid" -b "$bid" com.superlogical.terminal.title < /dev/null 2> /dev/null \
+              | jq -r '.title // empty' 2> /dev/null) || title=
             [[ -n $title ]] || title=$label
           fi
           printf '%s\t%s\t%s\n' "$sid" "$wid" "$title"
@@ -54,25 +54,43 @@ main() {
   local client=() popup=0 list=0 file=""
   while (($#)); do
     case $1 in
-      -C | --client) client=(-C "$2"); shift 2 ;;
-      --popup) popup=1; shift ;;
-      --list) list=1; shift ;;
-      --menu) file=$2; shift 2 ;;
-      -h | --help) usage; return 0 ;;
-      *) usage >&2; return 2 ;;
+      -C | --client)
+        client=(-C "$2")
+        shift 2
+        ;;
+      --popup)
+        popup=1
+        shift
+        ;;
+      --list)
+        list=1
+        shift
+        ;;
+      --menu)
+        file=$2
+        shift 2
+        ;;
+      -h | --help)
+        usage
+        return 0
+        ;;
+      *)
+        usage >&2
+        return 2
+        ;;
     esac
   done
 
   local lines
   if [[ -n $file ]]; then
-    lines=$(<"$file")
+    lines=$(< "$file")
     rm -f "$file"
   else
     lines=$(menu)
   fi
 
   if ((list)); then
-    cut -f3- <<<"$lines"
+    cut -f3- <<< "$lines"
     return
   fi
 
@@ -89,13 +107,13 @@ main() {
 
   local pick sid wid
   # fzf exits 1 on no match and 130 on Esc; both mean nothing to switch to.
-  pick=$(fzf "${fzf_opts[@]}" <<<"$lines") || return 130
-  IFS=$'\t' read -r sid wid _ <<<"$pick"
+  pick=$(fzf "${fzf_opts[@]}" <<< "$lines") || return 130
+  IFS=$'\t' read -r sid wid _ <<< "$pick"
   # CLIENT can be a short-lived connection (an action run through the API
   # reports the caller, gone by now); fall back to rex's own app choice.
   # The +-form keeps an empty array legal under set -u on bash 3.2 (/bin/bash).
-  rex ${client[@]+"${client[@]}"} do session.select "session_id=$sid" "window_id=$wid" >/dev/null 2>&1 ||
-    rex do session.select "session_id=$sid" "window_id=$wid" >/dev/null
+  rex ${client[@]+"${client[@]}"} do session.select "session_id=$sid" "window_id=$wid" > /dev/null 2>&1 \
+    || rex do session.select "session_id=$sid" "window_id=$wid" > /dev/null
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then

@@ -19,8 +19,14 @@ set -eu
 print_root=0 json=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --root) print_root=1; shift ;;
-    --json) json=1; shift ;;
+    --root)
+      print_root=1
+      shift
+      ;;
+    --json)
+      json=1
+      shift
+      ;;
     *) break ;;
   esac
 done
@@ -28,7 +34,10 @@ dir=$(cd "${1:-$PWD}" && pwd -P)
 
 project_root() {
   case "$1" in
-    */.workspaces/*) printf '%s\n' "${1%%/.workspaces/*}"; return ;;
+    */.workspaces/*)
+      printf '%s\n' "${1%%/.workspaces/*}"
+      return
+      ;;
   esac
   d=$1
   while [ "$d" != "/" ]; do
@@ -47,8 +56,14 @@ if [ "$print_root" = 1 ]; then
   exit 0
 fi
 
-command -v rex >/dev/null 2>&1 || { echo "rex-session: rex not found" >&2; exit 1; }
-command -v jq >/dev/null 2>&1 || { echo "rex-session: jq not found" >&2; exit 1; }
+command -v rex > /dev/null 2>&1 || {
+  echo "rex-session: rex not found" >&2
+  exit 1
+}
+command -v jq > /dev/null 2>&1 || {
+  echo "rex-session: jq not found" >&2
+  exit 1
+}
 
 label=$(basename "$root")
 [ "$root" = "$HOME" ] && label=home
@@ -60,10 +75,14 @@ find_session() {
 # A lock keeps two concurrent callers from both creating the session.
 lock="${TMPDIR:-/tmp}/rex-session.$(id -u).$label.lock"
 tries=0
-until mkdir "$lock" 2>/dev/null; do
+until mkdir "$lock" 2> /dev/null; do
   tries=$((tries + 1))
   # A lock older than the 5 s wait is left over from a killed caller.
-  [ "$tries" -ge 50 ] && { rmdir "$lock" 2>/dev/null || true; tries=0; continue; }
+  [ "$tries" -ge 50 ] && {
+    rmdir "$lock" 2> /dev/null || true
+    tries=0
+    continue
+  }
   sleep 0.1
 done
 trap 'rmdir "$lock" 2>/dev/null || true' EXIT INT TERM

@@ -31,19 +31,50 @@ set -eu
 name="" split="" focus=true keep=--keep-open ws="" cwd=$PWD
 while [ $# -gt 0 ]; do
   case "$1" in
-    --name) name=$2; shift 2 ;;
+    --name)
+      name=$2
+      shift 2
+      ;;
     --split)
       case "${2:-}" in
-        right | left | above | below) split=$2; shift 2 ;;
-        *) split=right; shift ;;
-      esac ;;
-    --no-focus) focus=false; shift ;;
-    --close) keep=""; shift ;;
-    --workspace) ws=$2; shift 2 ;;
-    --cwd) cwd=$2; shift 2 ;;
-    --) shift; break ;;
-    -h | --help) sed -n '2,/^set -eu/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
-    *) echo "rex-agent: unknown option $1" >&2; exit 2 ;;
+        right | left | above | below)
+          split=$2
+          shift 2
+          ;;
+        *)
+          split=right
+          shift
+          ;;
+      esac
+      ;;
+    --no-focus)
+      focus=false
+      shift
+      ;;
+    --close)
+      keep=""
+      shift
+      ;;
+    --workspace)
+      ws=$2
+      shift 2
+      ;;
+    --cwd)
+      cwd=$2
+      shift 2
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -h | --help)
+      sed -n '2,/^set -eu/p' "$0" | sed '$d; s/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "rex-agent: unknown option $1" >&2
+      exit 2
+      ;;
   esac
 done
 name=${name:-$(date +%H%M%S)-$$}
@@ -51,24 +82,30 @@ cwd=$(cd "$cwd" && pwd -P)
 
 if [ -n "$ws" ]; then
   root=$(rex-session --root "$cwd")
-  [ -d "$root/.jj" ] || { echo "rex-agent: --workspace needs a jj repo at $root" >&2; exit 1; }
+  [ -d "$root/.jj" ] || {
+    echo "rex-agent: --workspace needs a jj repo at $root" >&2
+    exit 1
+  }
   cwd="$root/.workspaces/$ws"
   if [ ! -d "$cwd" ]; then
     jj -R "$root" workspace add "$cwd" -r main >&2
-    if [ -f "$cwd/pyproject.toml" ] && command -v uv >/dev/null 2>&1; then
+    if [ -f "$cwd/pyproject.toml" ] && command -v uv > /dev/null 2>&1; then
       (cd "$cwd" && uv sync -q) >&2
     fi
   fi
 fi
 
-if ! command -v rex >/dev/null 2>&1 || ! rex ls --json >/dev/null 2>&1; then
+if ! command -v rex > /dev/null 2>&1 || ! rex ls --json > /dev/null 2>&1; then
   cd "$cwd"
   exec claude "$@"
 fi
 
 # Each agent gets its own label so peers in the same directory stay distinct.
 if [ -n "$split" ]; then
-  [ -n "${REX_BLOCK:-}" ] || { echo "rex-agent: --split needs REX_BLOCK" >&2; exit 1; }
+  [ -n "${REX_BLOCK:-}" ] || {
+    echo "rex-agent: --split needs REX_BLOCK" >&2
+    exit 1
+  }
   session=$REX_SESSION
   out=$(rex split -b "$REX_BLOCK" --split "$split" --label "agent:$name" \
     --cwd "$cwd" --focus="$focus" $keep --json -- claude "$@")
