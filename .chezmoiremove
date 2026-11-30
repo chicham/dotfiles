@@ -12,3 +12,5 @@
 .local/bin/zbash
 .local/bin/zellij
 .local/share/cc-zellij
+.config/rex/scripts/label-panes.lua
+Library/LaunchAgents/local.rex.label-panes.plist
