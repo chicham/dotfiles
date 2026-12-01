@@ -7,6 +7,8 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        # fisher.fish is kept identical to what `fisher update` installs.
+        exclude: ^dot_config/fish/functions/fisher\.fish$
       - id: end-of-file-fixer
         # modulesVersion is read verbatim by templates: no final newline.
         exclude: ^\.chezmoitemplates/modulesVersion$
