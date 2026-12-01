@@ -17,6 +17,12 @@ set -uo pipefail
 query="${1:-}"
 filter_mode="${2:-directory}"
 search_mode="${3:-}"
+# The picker shows its current filter mode in the prompt, which fzf exports to
+# reloads: it wins over the mode the picker was opened with.
+case "${FZF_PROMPT:-}" in
+  'directory> ') filter_mode=directory ;;
+  'global> ') filter_mode=global ;;
+esac
 mode=()
 limit=()
 if [ -n "$search_mode" ]; then

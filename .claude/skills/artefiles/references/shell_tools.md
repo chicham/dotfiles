@@ -8,7 +8,7 @@ Modern replacements for everyday commands; fish aliases make them the default.
 | bat | `cat` | `cat file` highlights syntax; config `~/.config/bat/config` |
 | fd | `find` | `fd pattern`; `ff` files only, `fdir` folders only |
 | ripgrep (rg) | `grep -r` | `rg pattern`: smart case, hidden files included |
-| fzf | — | `Tab` picker over completions (in it, `Tab` completes the next folder, `Shift+Tab` goes back; `**` paths work); `Ctrl+T` files |
+| fzf | — | `Tab` picker over completions (in it, `Tab` completes the next folder, `Shift+Tab` goes back; `**` paths work); `Ctrl+T` and `Alt+Shift+C` (cd) preview each entry; `Ctrl+T` files |
 | zoxide | `cd` | `cd foo` jumps to the most used folder matching `foo`; `cd foo<Tab>` lists local folders, then zoxide's matches |
 | direnv | — | loads `.envrc` per folder; `direnv allow` after each edit |
 

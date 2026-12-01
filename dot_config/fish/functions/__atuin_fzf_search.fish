@@ -12,10 +12,13 @@ function __atuin_fzf_search --description 'atuin history search rendered through
 
     set -l selection (fzf --disabled --ansi --tac --no-sort --read0 --print0 --no-multi-line \
         --delimiter "$us" --with-nth=1 \
-        --header "atuin: $filter_mode" \
+        --prompt "$filter_mode> " \
+        --footer "alt-r: this directory · alt-f: all history" \
         --query "$initial_query" \
         --bind "start:reload:$script {q} $filter_mode $search_mode" \
-        --bind "change:reload:$script {q} $filter_mode $search_mode" < /dev/null | string split0)
+        --bind "change:reload:$script {q} $filter_mode $search_mode" \
+        --bind "alt-r:change-prompt(directory> )+reload:$script {q} directory $search_mode" \
+        --bind "alt-f:change-prompt(global> )+reload:$script {q} global $search_mode" < /dev/null | string split0)
 
     if test -n "$selection"
         set -l fields (string split "$us" -- $selection)

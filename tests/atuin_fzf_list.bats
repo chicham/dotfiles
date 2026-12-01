@@ -38,3 +38,12 @@ atuin_args() {
   out=$(atuin_args "" directory)
   [[ "$out" != *--search-mode* && "$out" != *--limit* ]]
 }
+
+@test "the mode shown in the prompt wins over the opening mode" {
+  [[ "$(FZF_PROMPT='global> ' atuin_args git directory)" == *"--filter-mode global"* ]]
+  [[ "$(FZF_PROMPT='directory> ' atuin_args git global)" == *"--filter-mode directory"* ]]
+}
+
+@test "an unrelated prompt keeps the opening mode" {
+  [[ "$(FZF_PROMPT='> ' atuin_args git global)" == *"--filter-mode global"* ]]
+}

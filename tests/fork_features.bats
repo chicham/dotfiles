@@ -127,6 +127,17 @@ lacks() {
   done
 }
 
+@test "fish: Ctrl-T and Alt-Shift-C are fzf's widgets, with previews" {
+  for os in darwin linux; do
+    out=$(render_os "$os" "$(home_with '[]')" dot_config/fish/config.fish.tmpl)
+    grep -qE '^[[:space:]]*bind alt-shift-c fzf-cd-widget$' <<< "$out"
+    grep -qE '^[[:space:]]*bind -M insert alt-shift-c fzf-cd-widget$' <<< "$out"
+    grep -q 'set -gx FZF_CTRL_T_OPTS' <<< "$out"
+    grep -q 'set -gx FZF_ALT_C_OPTS' <<< "$out"
+    lacks "$out" '__fzf_search_current_dir|__fzf_cd|FZF_DISABLE_KEYBINDINGS|bind \\ct'
+  done
+}
+
 @test "fish: Ctrl-R and Up use the atuin search with the atuin module only" {
   on=$(render_os darwin "$(home_with '["atuin"]')" dot_config/fish/config.fish.tmpl)
   grep -q "bind ctrl-r '__atuin_fzf_search directory'" <<< "$on"

@@ -191,13 +191,25 @@ end
 
 # FZF configuration with custom key bindings
 if $interactive_init; and type -q fzf
-    set -x FZF_DISABLE_KEYBINDINGS 1
+    # Ctrl+T (insert a path) and Alt+Shift+C (change directory) are fzf's own
+    # widgets. Each walks "$dir", the directory of the token under the cursor.
+    set -l fzf_preview "--preview '~/.config/fish/scripts/fzf_preview.fish {}' --preview-window 'right,50%,<100(hidden)'"
+    set -gx FZF_CTRL_T_OPTS $fzf_preview
+    set -gx FZF_ALT_C_OPTS $fzf_preview
+    if command -q fd
+        set -gx FZF_CTRL_T_COMMAND 'fd --hidden --follow --exclude .git --type f --type d --type l . "$dir" | sed "s|^\./||"'
+        set -gx FZF_ALT_C_COMMAND 'fd --hidden --follow --exclude .git --type d . "$dir" | sed "s|^\./||"'
+    end
     fzf --fish | source
-    # Drop FZF's alt-c cd widget; alt-C below is the directory jump.
+    # fzf binds its cd widget to alt-c, which fish keeps for itself.
+    # alt-shift-c also matches the legacy escape sequence; alt-C does not match
+    # terminals that report the shift key.
     bind -e alt-c 2>/dev/null
     bind -M insert -e alt-c 2>/dev/null
-    bind \ct __fzf_search_current_dir
-    bind \eC '__fzf_cd --hidden'
+    bind alt-shift-c fzf-cd-widget
+    if bind -M insert >/dev/null 2>&1
+        bind -M insert alt-shift-c fzf-cd-widget
+    end
 
     # Route the completion picker itself (Tab) through fzf.
     bind \t fuzzy_complete
