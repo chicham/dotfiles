@@ -47,4 +47,6 @@ Library/LaunchAgents/local.rex.label-panes.plist
 .config/fish/functions/__claude_oneshot.fish
 .config/fish/functions/__claude_send.fish
 .config/fish/functions/__claude_submit.fish
-.config/fish/functions/__atuin_fzf_up.fish
+.config/fish/functions/__atuin_up_search.fish
+.config/fish/functions/__atuin_down_search.fish
+.config/fish/functions/__atuin_up_active.fish

@@ -7,7 +7,40 @@
   grep -q 'change:reload' "$f"
 }
 
-@test "the list script does not cap the history atuin searches" {
-  f="$BATS_TEST_DIRNAME/../dot_config/fish/scripts/executable_atuin_fzf_list.sh"
-  if grep -q -- '--limit' "$f"; then return 1; fi
+# Runs the list script with an atuin that prints its arguments.
+atuin_args() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "$*" >&2\n' > "$BATS_TEST_TMPDIR/bin/atuin"
+  chmod +x "$BATS_TEST_TMPDIR/bin/atuin"
+  sed 's|2> /dev/null|2> "$ATUIN_ARGS"|' \
+    "$BATS_TEST_DIRNAME/../dot_config/fish/scripts/executable_atuin_fzf_list.sh" > "$BATS_TEST_TMPDIR/list.sh"
+  ATUIN_ARGS="$BATS_TEST_TMPDIR/args" PATH="$BATS_TEST_TMPDIR/bin:$PATH" \
+    bash "$BATS_TEST_TMPDIR/list.sh" "$@"
+  cat "$BATS_TEST_TMPDIR/args"
+}
+
+@test "the picker passes its search mode to every reload" {
+  f="$BATS_TEST_DIRNAME/../dot_config/fish/functions/__atuin_fzf_search.fish"
+  [ "$(grep -c 'reload:$script {q} $filter_mode $search_mode"' "$f")" -eq 2 ]
+}
+
+@test "the prefix picker puts the newest command at the bottom without wrapping" {
+  f="$BATS_TEST_DIRNAME/../dot_config/fish/functions/__atuin_fzf_search.fish"
+  grep -q 'set layout --layout=default --no-cycle' "$f"
+  grep -q -- '--with-nth=1 $layout' "$f"
+}
+
+@test "an empty prefix search loads the newest rows only" {
+  [[ "$(atuin_args "" global prefix)" == *"--search-mode prefix --limit 5000 --"* ]]
+}
+
+@test "a typed prefix searches the whole history" {
+  out=$(atuin_args git global prefix)
+  [[ "$out" == *"--search-mode prefix -- git"* ]]
+  [[ "$out" != *--limit* ]]
+}
+
+@test "without a search mode atuin keeps its own, uncapped" {
+  out=$(atuin_args "" directory)
+  [[ "$out" != *--search-mode* && "$out" != *--limit* ]]
 }

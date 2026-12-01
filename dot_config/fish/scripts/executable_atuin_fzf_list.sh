@@ -16,13 +16,25 @@ set -uo pipefail
 
 query="${1:-}"
 filter_mode="${2:-directory}"
+search_mode="${3:-}"
+mode=()
+limit=()
+if [ -n "$search_mode" ]; then
+  mode=(--search-mode "$search_mode")
+fi
+# An empty prefix matches the whole history, which is slow to load: the newest
+# rows are enough until something is typed.
+if [ "$search_mode" = prefix ] && [ -z "$query" ]; then
+  limit=(--limit "${ATUIN_FZF_LIMIT:-5000}")
+fi
 US=$'\x1f'
 fmt="{exit}${US}{relativetime}${US}{duration}${US}{command}"
 
 # atuin search exits 1 on zero matches (e.g. no results yet in this
 # directory's history) - that's a valid "empty list" state for fzf's
 # reload, not a failure, so don't let it abort the script.
-atuin search --print0 --format "$fmt" --filter-mode "$filter_mode" -- "$query" 2> /dev/null \
+atuin search --print0 --format "$fmt" --filter-mode "$filter_mode" \
+  ${mode[@]+"${mode[@]}"} ${limit[@]+"${limit[@]}"} -- "$query" 2> /dev/null \
   | perl -CO -0777 -ne '
       my $US = "\x1f";
       for my $rec (split /\0/, $_) {
