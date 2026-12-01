@@ -5,19 +5,13 @@ function __atuin_fzf_search --description 'atuin history search rendered through
     end
     # Empty keeps the search mode of atuin's config.
     set -l search_mode $argv[2]
-    # The up arrow's list reads like fish history: newest next to the prompt at
-    # the bottom, up goes older and does not wrap, whatever FZF_DEFAULT_OPTS says.
-    set -l layout
-    if test "$search_mode" = prefix
-        set layout --layout=default --no-cycle
-    end
 
     set -l us \x1f
     set -l script "$HOME/.config/fish/scripts/atuin_fzf_list.sh"
     set -l initial_query (commandline -b)
 
     set -l selection (fzf --disabled --ansi --tac --no-sort --read0 --print0 --no-multi-line \
-        --delimiter "$us" --with-nth=1 $layout \
+        --delimiter "$us" --with-nth=1 \
         --header "atuin: $filter_mode" \
         --query "$initial_query" \
         --bind "start:reload:$script {q} $filter_mode $search_mode" \

@@ -24,12 +24,6 @@ atuin_args() {
   [ "$(grep -c 'reload:$script {q} $filter_mode $search_mode"' "$f")" -eq 2 ]
 }
 
-@test "the prefix picker puts the newest command at the bottom without wrapping" {
-  f="$BATS_TEST_DIRNAME/../dot_config/fish/functions/__atuin_fzf_search.fish"
-  grep -q 'set layout --layout=default --no-cycle' "$f"
-  grep -q -- '--with-nth=1 $layout' "$f"
-}
-
 @test "an empty prefix search loads the newest rows only" {
   [[ "$(atuin_args "" global prefix)" == *"--search-mode prefix --limit 5000 --"* ]]
 }
