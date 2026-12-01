@@ -349,12 +349,14 @@ function __deploy_summary --description 'Per target remote: what was deployed, w
     # argv: remote, deploy merge, excluded tips..., --, reasons... (parallel). Printed last, so it is the
     # first thing read after a long deploy.
     set -l remote $argv[1]
+    set -l merge $argv[2]
     set -l sep (contains -i -- -- $argv)
     set -l tips
     test $sep -gt 3; and set tips $argv[3..(math $sep - 1)]
     set -l whys $argv[(math $sep + 1)..-1]
-    set -l repo_args
-    test -n "$JJ_WORKSPACE_ROOT"; and set repo_args -R "$JJ_WORKSPACE_ROOT"
+    # One line per commit: a wrapped description would split into extra rows below.
+    set -l repo_args --config ui.log-word-wrap=false
+    test -n "$JJ_WORKSPACE_ROOT"; and set -a repo_args -R "$JJ_WORKSPACE_ROOT"
     set -l row 'commit_id ++ " " ++ change_id.short() ++ " " ++ description.first_line() ++ "\n"'
     echo "deploy: target $remote" >&2
     for r in (jj $repo_args log --no-graph -r "deployed_tips($merge)" -T $row)
