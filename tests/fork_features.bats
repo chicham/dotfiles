@@ -147,7 +147,7 @@ lacks() {
         echo "no function named $name" >&2
         missing=1
       }
-  done < <(grep -rhoE '\b(_fuzzy_complete|__jj|__claude|__atuin_fzf|__scrollback|_agent)_[a-z_]*[a-z]\b' \
+  done < <(grep -rhoE '\b(_fuzzy_complete|__jj|__atuin_fzf|__scrollback|_agent)_[a-z_]*[a-z]\b' \
     "$REPO_ROOT/dot_config/fish/functions" "$REPO_ROOT/dot_config/fish/conf.d" \
     "$REPO_ROOT/dot_config/fish/config.fish.tmpl" | sort -u)
   [ "$missing" = 0 ]

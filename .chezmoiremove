@@ -42,3 +42,8 @@ removes the file whatever it holds.
 .local/share/cc-zellij
 .config/rex/scripts/label-panes.lua
 Library/LaunchAgents/local.rex.label-panes.plist
+.config/fish/conf.d/claude_mode.fish
+.config/fish/functions/__claude_mode.fish
+.config/fish/functions/__claude_oneshot.fish
+.config/fish/functions/__claude_send.fish
+.config/fish/functions/__claude_submit.fish
