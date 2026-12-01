@@ -25,9 +25,12 @@ jobs:
           persist-credentials: false
       - name: install bats
         # fish 4 from its PPA: the Ubuntu archive ships fish 3.
+        # yq is the runner's own: the apt package of that name is another program.
+        # Debian names the fd command fdfind.
         run: |
           sudo add-apt-repository -y ppa:fish-shell/release-4
-          sudo apt-get update && sudo apt-get install -y bats jq yq fish
+          sudo apt-get update && sudo apt-get install -y bats jq fd-find fish
+          sudo ln -s "$(command -v fdfind)" /usr/local/bin/fd
       - name: install chezmoi
         run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
       - name: run bats
@@ -43,6 +46,6 @@ jobs:
         with:
           persist-credentials: false
       - name: install bats and chezmoi
-        run: brew install bats-core chezmoi jq yq shellcheck fish
+        run: brew install bats-core chezmoi jq yq shellcheck fish fd
       - name: run bats
         run: bats tests/
