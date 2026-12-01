@@ -9,6 +9,9 @@
 | git-lfs | `git lfs install` once per repo, then `git lfs track "*.bin"` |
 | git-extras | extra git commands: `git summary`, `git effort`, `git undo`, `git delete-merged-branches` |
 
+At the fish prompt, with fzf installed, `Alt+J` inserts a jj revision and
+`Alt+Shift+J` a bookmark; `Tab` selects several.
+
 - The git config parts live in `~/.gitconfig` (managed) inside the
   `git_advanced` block; mergiraf (core) handles merges.
 - Linux: git-extras is built from source only when a newer release exists.

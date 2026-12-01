@@ -211,6 +211,16 @@ if $interactive_init; and type -q fzf
         bind -M insert alt-shift-c fzf-cd-widget
     end
 
+    # jj pickers: insert a revision (Alt+J) or a bookmark (Alt+Shift+J).
+    if command -q jj
+        bind alt-j '__jj_fzf revisions'
+        bind alt-shift-j '__jj_fzf bookmarks'
+        if bind -M insert >/dev/null 2>&1
+            bind -M insert alt-j '__jj_fzf revisions'
+            bind -M insert alt-shift-j '__jj_fzf bookmarks'
+        end
+    end
+
     # Route the completion picker itself (Tab) through fzf.
     bind \t fuzzy_complete
     bind -M insert \t fuzzy_complete
