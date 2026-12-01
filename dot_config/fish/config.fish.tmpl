@@ -241,9 +241,8 @@ if $interactive_init; and type -q atuin
         set -gx ATUIN_SESSION $session
         set -gx ATUIN_SHLVL $SHLVL
     end
-    # --disable-up-arrow: keep fish's native up/down prefix search on the arrow
-    # keys. Trackpad scrolling emits arrow sequences that would otherwise pop
-    # open the history TUI.
+    # --disable-up-arrow: the arrows are bound below. Trackpad scrolling emits
+    # arrow sequences that would otherwise pop open the history TUI.
     atuin init fish --disable-up-arrow | source
     atuin gen-completions --shell fish | source
 end
@@ -255,12 +254,14 @@ if $interactive_init; and status is-interactive; and type -q fzf; and type -q at
     bind ctrl-r '__atuin_fzf_search directory'
     bind alt-r '__atuin_fzf_search directory'
     bind alt-f '__atuin_fzf_search global'
-    bind up '__atuin_fzf_up'
+    bind up '__atuin_up_search'
+    bind down '__atuin_down_search'
     if bind -M insert >/dev/null 2>&1
         bind -M insert ctrl-r '__atuin_fzf_search directory'
         bind -M insert alt-r '__atuin_fzf_search directory'
         bind -M insert alt-f '__atuin_fzf_search global'
-        bind -M insert up '__atuin_fzf_up'
+        bind -M insert up '__atuin_up_search'
+        bind -M insert down '__atuin_down_search'
     end
 end
 # [[ end -]] #

@@ -130,9 +130,10 @@ lacks() {
 @test "fish: Ctrl-R and Up use the atuin search with the atuin module only" {
   on=$(render_os darwin "$(home_with '["atuin"]')" dot_config/fish/config.fish.tmpl)
   grep -q "bind ctrl-r '__atuin_fzf_search directory'" <<< "$on"
-  grep -q "bind up '__atuin_fzf_up'" <<< "$on"
+  grep -q "bind up '__atuin_up_search'" <<< "$on"
+  grep -q "bind down '__atuin_down_search'" <<< "$on"
   off=$(render_os darwin "$(home_with '[]')" dot_config/fish/config.fish.tmpl)
-  lacks "$off" '__atuin_fzf'
+  lacks "$off" '__atuin_'
 }
 
 @test "fish: every private helper that is called has its function file" {
@@ -147,7 +148,7 @@ lacks() {
         echo "no function named $name" >&2
         missing=1
       }
-  done < <(grep -rhoE '\b(_fuzzy_complete|__jj|__atuin_fzf|__scrollback|_agent)_[a-z_]*[a-z]\b' \
+  done < <(grep -rhoE '\b(_fuzzy_complete|__jj|__atuin_fzf|__atuin_up|__atuin_down|__scrollback|_agent)_[a-z_]*[a-z]\b' \
     "$REPO_ROOT/dot_config/fish/functions" "$REPO_ROOT/dot_config/fish/conf.d" \
     "$REPO_ROOT/dot_config/fish/config.fish.tmpl" | sort -u)
   [ "$missing" = 0 ]
