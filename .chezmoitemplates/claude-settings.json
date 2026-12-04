@@ -82,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "{{ lookPath "fish" | default "fish" }} -c jj-megamerge-guard"
+            "command": "fish -c jj-megamerge-guard"
           }
         ]
       },
