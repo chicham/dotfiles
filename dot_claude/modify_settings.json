@@ -1,0 +1,73 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Merges the managed keys of .chezmoitemplates/claude-settings.json into the
+  ~/.claude/settings.json found on the machine, which arrives on stdin (empty
+  when the file does not exist yet), and prints the merged file.
+
+  - Plain keys (model, env, permissions, statusLine, ...): the managed value
+    replaces the machine's.
+  - enabledPlugins, extraKnownMarketplaces: deep-merged, managed values win,
+    so a plugin or marketplace added on one machine only is kept.
+  - hooks: per event, the managed entries come first, followed by every entry
+    the machine has that is not a managed one. An entry is managed when one of
+    its commands contains a $markers string; matching on a marker rather than
+    the whole command lets a managed hook whose path or flags changed replace
+    its old copy instead of running twice. Hooks other tools install (rex skill
+    setup, atuin setup) match no marker and are kept.
+  - Every other key (autoMode, feedbackSurveyState, mcpServers, modelSettings,
+    ...) is state Claude Code writes itself: kept as found.
+
+  Idempotent: applied to its own output it prints the same file, so
+  chezmoi verify passes until Claude Code or a tool changes the file.
+*/ -}}
+{{- $current := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $managed := includeTemplate "claude-settings.json" . | fromJson -}}
+{{- $mergedKeys := list "enabledPlugins" "extraKnownMarketplaces" -}}
+{{- $markers := list "/.claude/hooks/jj-" "/context-hygiene/scripts/" "jj-megamerge-guard" "uvx ruff check" -}}
+
+{{- $result := deepCopy $current -}}
+{{- range $key, $value := $managed -}}
+{{-   if eq $key "hooks" -}}
+{{-   else if has $key $mergedKeys -}}
+{{-     $_ := set $result $key (mergeOverwrite (dict) (get $current $key | default (dict)) $value) -}}
+{{-   else -}}
+{{-     $_ := set $result $key $value -}}
+{{-   end -}}
+{{- end -}}
+
+{{- $hooks := dict -}}
+{{- range $event, $entries := (get $current "hooks" | default (dict)) -}}
+{{-   $kept := list -}}
+{{-   range $entry := $entries -}}
+{{-     $isManaged := false -}}
+{{-     range $hook := (get $entry "hooks" | default (list)) -}}
+{{-       range $marker := $markers -}}
+{{-         if contains $marker (toString (get $hook "command")) -}}
+{{-           $isManaged = true -}}
+{{-         end -}}
+{{-       end -}}
+{{-     end -}}
+{{-     if not $isManaged -}}
+{{-       $kept = append $kept $entry -}}
+{{-     end -}}
+{{-   end -}}
+{{-   $_ := set $hooks $event $kept -}}
+{{- end -}}
+{{- range $event, $entries := $managed.hooks -}}
+{{-   $_ := set $hooks $event (concat $entries (get $hooks $event | default (list))) -}}
+{{- end -}}
+{{- $nonEmpty := dict -}}
+{{- range $event, $entries := $hooks -}}
+{{-   if $entries -}}
+{{-     $_ := set $nonEmpty $event $entries -}}
+{{-   end -}}
+{{- end -}}
+{{- if $nonEmpty -}}
+{{-   $_ := set $result "hooks" $nonEmpty -}}
+{{- else -}}
+{{-   $_ := unset $result "hooks" -}}
+{{- end -}}
+{{ toPrettyJson $result }}

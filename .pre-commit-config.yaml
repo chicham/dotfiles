@@ -15,6 +15,9 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-json
+        # chezmoi templates whose output is JSON; tests/claude_settings.bats
+        # checks what they render.
+        exclude: ^(\.chezmoitemplates/claude-settings\.json|dot_claude/modify_settings\.json)$
       - id: check-added-large-files
         exclude: ^docs/images/terminal-demo\.png$
       - id: check-merge-conflict

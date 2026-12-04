@@ -9,9 +9,8 @@ select-modules.sh
 LICENSE
 README.md
 tests/
-# App-managed: Claude Code rewrites autoMode/feedbackSurveyState in place,
-# so chezmoi tracking it would fight the app and delete that state on apply.
-.claude/settings.json
+# App-managed: Claude Code rewrites it in place. (~/.claude/settings.json is
+# not ignored: dot_claude/modify_settings.json merges only the managed keys.)
 .config/nvim/.claude/settings.local.json
 
 # Build artifacts and generated files that live inside the nvim config tree:
