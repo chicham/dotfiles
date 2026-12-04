@@ -22,7 +22,13 @@ fi
 
 echo "Installing GitHub CLI..."
 
-latest_version=$(curl --retry 5 --retry-delay 2 -fsSL https://api.github.com/repos/cli/cli/releases/latest \
+# Anonymous API calls share a small per-IP limit that CI runners exhaust (403);
+# a token, when there is one, gets the per-user limit instead.
+set --
+if [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+  set -- -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+fi
+latest_version=$(curl --retry 5 --retry-delay 2 -fsSL "$@" https://api.github.com/repos/cli/cli/releases/latest \
   | grep '"tag_name":' | head -n 1 \
   | sed -E 's/.*"v([^"]+)".*/\1/')
 

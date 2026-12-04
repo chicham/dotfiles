@@ -22,8 +22,10 @@ if ! fish -c "functions -q fisher" > /dev/null 2>&1; then
   FISHER_FUNCTIONS_DIR="$HOME/.config/fish/functions"
   mkdir -p "$FISHER_FUNCTIONS_DIR"
 
-  # Download the fisher.fish function file
-  fish -c "curl --retry 5 --retry-delay 2 -fsL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher"
+  # Load fisher.fish, then let `fisher update` install everything fish_plugins
+  # lists, fisher included. `fisher install jorgebucaran/fisher` here would
+  # rewrite fish_plugins to that one line, dropping the other plugins.
+  fish -c "curl --retry 5 --retry-delay 2 -fsL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update"
 fi
 
 fish -c "fisher update"

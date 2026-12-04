@@ -6,7 +6,13 @@ set -eu
 # is the maintainer-published one-shot installer; it picks the right
 # binary for the host arch and drops it on PATH.
 # An installed copy at the latest release needs no download.
-latest=$(curl --retry 5 --retry-delay 2 -fsSL https://api.github.com/repos/github/copilot-cli/releases/latest 2> /dev/null \
+# Anonymous API calls share a small per-IP limit that CI runners exhaust (403);
+# a token, when there is one, gets the per-user limit instead.
+set --
+if [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+  set -- -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+fi
+latest=$(curl --retry 5 --retry-delay 2 -fsSL "$@" https://api.github.com/repos/github/copilot-cli/releases/latest 2> /dev/null \
   | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1)
 if [ -n "$latest" ] && command -v copilot > /dev/null 2>&1 \
   && copilot --version 2> /dev/null | grep -qF "$latest"; then
