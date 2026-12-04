@@ -49,7 +49,11 @@ core_files_managed() {
 }
 
 targets_match_source() {
-  chezmoi verify --exclude=scripts,externals
+  chezmoi verify --exclude=scripts,externals && return 0
+  # verify names no file; status and diff show which targets differ and how.
+  chezmoi status --exclude=scripts,externals >&2
+  chezmoi diff --no-pager --exclude=scripts,externals | head -n 200 >&2
+  return 1
 }
 
 doctor_passes() {

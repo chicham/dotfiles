@@ -166,6 +166,8 @@ jobs:
         if: matrix.route == 'quick-start'
         env:
           ARTEFILES_VERSION: ${{ github.ref_name }}
+          # In a fork the one-liner would otherwise clone artefactory/artefiles.
+          ARTEFILES_REPO: ${{ github.repository }}
         # The README pipes install.sh from curl into `sh -c`; reading the
         # checked-out copy runs the same code without a download.
         run: sh -c "$(cat install.sh)"

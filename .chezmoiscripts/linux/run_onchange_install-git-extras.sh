@@ -9,7 +9,13 @@ echo "Checking for the latest git-extras release..."
 # curl runs on its own, not in a pipe: without pipefail a pipe takes the status
 # of its last command, so a failed request (a rate limit, no network) would
 # leave an empty version and the download would fail later on a bad URL.
-RELEASE=$(curl --retry 5 --retry-delay 2 -fsS https://api.github.com/repos/tj/git-extras/releases/latest) || {
+# Anonymous API calls share a small per-IP limit that CI runners exhaust (403);
+# a token, when there is one, gets the per-user limit instead.
+set --
+if [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+  set -- -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+fi
+RELEASE=$(curl --retry 5 --retry-delay 2 -fsS "$@" https://api.github.com/repos/tj/git-extras/releases/latest) || {
   echo "Error: failed to fetch the latest git-extras version from the GitHub API." >&2
   exit 1
 }

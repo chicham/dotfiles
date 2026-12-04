@@ -5,7 +5,8 @@
 set -eu
 
 # Where artefiles and the tools it bootstraps come from.
-REPO="artefactory/artefiles"
+# ARTEFILES_REPO (owner/name) installs a fork instead, as its own CI does.
+REPO="${ARTEFILES_REPO:-artefactory/artefiles}"
 GITHUB_HOME="https://github.com"
 HOMEBREW_INSTALLER="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 CHEZMOI_INSTALLER="https://chezmoi.io/get"
