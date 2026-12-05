@@ -137,6 +137,44 @@ The user reviews in Neovim. Never drive their editor. Load `/local-review` for t
 3. Handle each comment by its type as `/local-review` describes. Only the user closes a comment.
 4. A drained comments file is a hard gate for landing. Never review your own patch unasked.
 
+{{ if get . "remote" -}}
+## Jobs on obelix
+Sessions on obelix submit and read jobs themselves. Run the commands through `/scout` (a hook denies
+run tools and `q`/`at` queries in the main thread); it returns exit codes and the launcher's lines
+verbatim, you interpret.
+1. **Submit only through an artitrack launcher** (`scripts/xm/genir/xp_grid.py`, `xp_corpuslm.py`,
+   `xp_dsi.py`, ...), never `q` directly and never a bare `retrieve.py`: lineage and dedup depend on it.
+   `env KERAS_BACKEND=jax KERAS_NNX_ENABLED=true VCS_VERSIONING_DISABLE_JJ=1 uv run --frozen python
+   scripts/xm/genir/<launcher>.py --config=<cell> [flags]`. Always `--frozen`: never touch `uv.lock`.
+2. **Dry run first** (`--at_dry_run --verbosity=1`). Read the step table (est_time, depends_on) and each
+   `dedup.verdict=` line. Fresh, DiskCached and ReuseInFlight are normal. `RecipeMismatch` or a refusal
+   means the workdir already holds another recipe: stop and report. Then run the same command without
+   `--at_dry_run`: a clear request is the go-ahead, do not wait for GPUs (the queue orders by cap and
+   fairshare).
+3. **`--at_force` replaces a previous run of the same command**: use it to redo a run so old checkpoints
+   and logs do not pile up. It deletes that run's checkpoints and logs, so read the dry run's
+   `dedup.verdict=` first and force only the run you mean to replace. Take a new path (`--replica=N`
+   for corpuslm, `--experiment=<new root>`, or a flag that changes the default, whose axis adds a
+   suffix to the workdir name) only to keep the old run for a comparison. Dedup keys on the command
+   string, not on the code.
+4. **Record the launcher's stdout**: `run_id`, each step's `ts_job_id` and status (`CACHED`, `REUSED`,
+   `queued`), est_time, the flags and the code commit (`git reflog` of the checkout). Put the run in
+   `tracking.org` with its question and control (`experiment-methodology`).
+5. **Check state without polling.** Completion notices arrive as messages. Query when needed:
+   `q -M json` (state, exit_code, estimated_time_hours), `q -i <id>` (start and end time; one id per
+   call), `at run <run_id>` (steps and output paths). Never `q -t`, never `q -c` on a running job,
+   never `at ... --format fzf`. Jobs read the live checkout when they START, not at submit time.
+6. **Read results from files.** Ground truth is `<workdir>/<eval_dir>/metrics.txt` of the eval job
+   (tab-separated: metric, `all`, value; `Success@1` is hit@1, `RR@10` is MRR@10), with the eval key (the
+   dir name, e.g. `eval_live`, `eval_dingo_live`) and the checkpoint step (6th column of `run.trec`).
+   In-training TensorBoard hit scalars can read 0 and are not authoritative; use them for loss curves
+   (`at tensorboard -r <run_id> -t <tag> --format tsv`). Cite path, line count and sha256 prefix, and
+   the metrics store for notes.
+7. **Before re-evaluating a finished run**, `ls <workdir>/checkpoints`: cleanups delete them while the
+   run stays `finished`. `--checkpoint_dir=<run dir>` re-evals without training and writes
+   `eval_<name>_stock_<weights>`.
+
+{{ end -}}
 ## Knowledge
 `~/.orgfiles/` is owned by `/org`. Plans go to `gtd/inbox.org`.
 - At the start of a project task, check `gtd/inbox.org` and `gtd/projects/<project>` for related TODOs.
