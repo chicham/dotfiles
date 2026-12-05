@@ -36,11 +36,11 @@ remote = # [[ $remote ]] #
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"
 # Your public SSH key for signing commits, retrieved from 1Password if available.
-# A machine can have op installed and no account (a server, a CI runner): the
-# read then fails, and a failing `output` would stop every init and apply, so
-# the key stays empty there, as the profile calls above do.
-# [[ if lookPath "op" ]] #
-signingKey = # [[ output "sh" "-c" "op read 'op://Personal/Github Signing/public key' 2>/dev/null || true" | trim | quote ]] #
+# A remote server signs nothing and reads no Personal vault: its op runs as a
+# service account (OP_SERVICE_ACCOUNT_TOKEN, set by conf.d/remote.fish), and a
+# service account cannot be granted a Personal or Private vault.
+# [[ if and (lookPath "op") (not $remote) ]] #
+signingKey = # [[ output "op" "read" "op://Personal/Github Signing/public key" | trim | quote ]] #
 # [[ end ]] #
 # [[ $choices := list ]] #
 # [[ $choices = append $choices "editor | Neovim: modal terminal editor with the team configuration (nvim)" ]] #

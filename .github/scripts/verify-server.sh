@@ -43,8 +43,23 @@ no_ssh_client_config() {
   [ ! -e "$HOME/.ssh/config" ]
 }
 
-# A server has op installed and no 1Password account: init reads the signing key
-# with it and must carry on with an empty key.
+# The service-account token file is read into fish's environment, and a missing
+# file leaves it unset. The runner is disposable, so a dummy token is written.
+op_token_comes_from_its_file() {
+  file="$HOME/.config/op/service-account-token"
+  [ ! -e "$file" ] || return 1
+  # shellcheck disable=SC2016 # fish expands the variable, not this shell
+  [ -z "$(fish -c 'echo $OP_SERVICE_ACCOUNT_TOKEN')" ] || return 1
+  mkdir -p "$(dirname "$file")"
+  (umask 077 && echo "dummy-token" > "$file")
+  # shellcheck disable=SC2016
+  got=$(fish -c 'echo $OP_SERVICE_ACCOUNT_TOKEN')
+  rm -f "$file"
+  [ "$got" = dummy-token ]
+}
+
+# A server has op installed and no 1Password account: init skips the signing
+# key, which a service account could not read from the Personal vault anyway.
 init_with_signed_out_op() {
   command -v op > /dev/null 2>&1 || {
     echo "op is not installed, so the signed-out case is not exercised" >&2
@@ -150,6 +165,7 @@ check "the answers are the server replica's: remote and claude_code" answers_are
 check "the prompt names the host only when IS_REMOTE is set" prompt_names_the_host
 check "no ssh client config on a remote server" no_ssh_client_config
 check "chezmoi init still works with op installed and signed out" init_with_signed_out_op
+check "op reads its service-account token from the file, and only then" op_token_comes_from_its_file
 check "claude runs" claude_runs
 check "settings.json parses and runs both jj hooks" settings_list_the_hooks
 check "both hooks run on an empty event" hooks_run
