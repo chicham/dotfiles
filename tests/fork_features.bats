@@ -268,7 +268,7 @@ lacks() {
 
 @test "claude: the instructions, scout agent, output style and statusline are shipped" {
   [ "$(cat "$REPO_ROOT/dot_claude/symlink_CLAUDE.md")" = '../.config/AGENTS.md' ]
-  [ -f "$REPO_ROOT/dot_config/AGENTS.md" ]
+  [ -f "$REPO_ROOT/dot_config/AGENTS.md.tmpl" ]
   grep -q '^name: scout$' "$REPO_ROOT/dot_claude/agents/scout.md"
   [ -s "$REPO_ROOT/dot_claude/output-styles/terse.md" ]
   [ -f "$REPO_ROOT/dot_claude/executable_statusline.sh" ]
