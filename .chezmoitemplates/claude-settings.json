@@ -131,16 +131,6 @@
         ]
       }
     ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -f {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-snapshot.sh ] || bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-snapshot.sh"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
