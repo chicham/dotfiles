@@ -1,1 +1,5 @@
 exclude-newer = "7 days"
+
+# jax and its CUDA plugins are held at the releases of this date, so a machine
+# that syncs later gets the same builds as one that synced earlier.
+exclude-newer-package = { jax = "2026-10-23T00:00:00Z", jaxlib = "2026-10-23T00:00:00Z", jax-cuda12-plugin = "2026-10-23T00:00:00Z", jax-cuda12-pjrt = "2026-10-23T00:00:00Z" }
