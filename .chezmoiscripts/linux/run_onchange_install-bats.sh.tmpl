@@ -1,0 +1,30 @@
+#!/bin/sh
+{{ if has "cli_extras" .modules -}}
+
+# Install bats-core under ~/.local, without root: it ships no release binary,
+# only a source tree with an installer, and `bats` finds its libraries next to
+# itself. A copy already at this version is left alone; a failed download never
+# fails the apply, and the next change of this file retries it.
+
+set -u
+
+VERSION=1.14.0
+PREFIX="$HOME/.local"
+
+have=$("$PREFIX/bin/bats" --version 2> /dev/null | awk '{print $2}')
+[ "$have" = "$VERSION" ] && exit 0
+
+work=$(mktemp -d) || exit 0
+trap 'rm -rf "$work"' EXIT
+
+echo "Installing bats-core $VERSION..."
+if curl -fsSL --retry 3 -o "$work/bats.tar.gz" \
+  "https://github.com/bats-core/bats-core/archive/refs/tags/v$VERSION.tar.gz" \
+  && tar -xzf "$work/bats.tar.gz" -C "$work" \
+  && (cd "$work/bats-core-$VERSION" && ./install.sh "$PREFIX" > /dev/null); then
+  echo "bats-core $VERSION installed."
+else
+  echo "Could not install bats-core $VERSION; it is retried when this script changes." >&2
+fi
+{{ end -}}
+exit 0

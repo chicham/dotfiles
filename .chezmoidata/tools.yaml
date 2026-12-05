@@ -42,6 +42,14 @@ linuxTools:
     version: 0.8.3
     url: https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-x86_64-unknown-linux-musl.tar.gz
     bins: [ouch]
+  - name: yq
+    version: 4.54.3
+    url: https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+    bins: [yq]
+  - name: pandoc
+    version: 3.14
+    url: https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz
+    bins: [pandoc]
   # remoteOnly: a workstation renders ~/.ssh/config with onepasswordRead as soon
   # as op is installed, so op is upgraded here only where ~/.ssh is not managed.
   - name: op

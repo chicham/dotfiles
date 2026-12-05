@@ -89,7 +89,12 @@ release_tools_run() {
       echo "$name is not at $version" >&2
       exit 1
     }
-  done
+  done || return 1
+  # bats-core is built from its source tree, so it is not a linuxTools row.
+  "$HOME/.local/bin/bats" --version 2>&1 | grep -qF 1.14 || {
+    echo "bats is not at 1.14" >&2
+    return 1
+  }
 }
 
 parity_lists_everything() {
