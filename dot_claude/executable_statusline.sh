@@ -68,32 +68,44 @@ if command -v jq > /dev/null 2>&1; then
       end' 2> /dev/null) || seg=""
 fi
 
-# Context reads, one jq call: used tokens, the bar's maximum and the warning window, tab-separated.
+# Context reads, one jq call: used tokens, the bar's maximum, the warning window and Claude Code's own
+# share of the window used, tab-separated. The share (context_window.used_percentage) is the
+# authority when present: it already accounts for every way the window can be set, including a
+# per-model "auto" that the settings do not state as a number. The rest is the fallback.
 # Maximum = the auto-compaction window (env CLAUDE_CODE_AUTO_COMPACT_WINDOW, then the model's
-# modelSettings entry, then the top-level autoCompactWindow in settings.json), else the model's window;
+# modelSettings entry, then the top-level autoCompactWindow in settings.json; a per-model "auto" skips
+# the top-level value and means the model's window), else the model's window;
 # never above the model's window. The warning window equals the maximum when an auto-compaction window
 # is configured and is empty otherwise. Both are empty when jq is missing.
 tok=0
 max=""
 warnat=""
+up=""
 if command -v jq > /dev/null 2>&1; then
   settings="${CC_SETTINGS:-$HOME/.claude/settings.json}"
   # jq -n with file arguments ignores stdin, so the payload is read as /dev/stdin, first.
   sargs=(/dev/stdin)
   [[ -r "$settings" ]] && sargs+=("$settings")
-  IFS=$'\t' read -r tok max warnat < <(printf '%s' "$in" | jq -n -r --arg e "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" '
+  IFS=$'\t' read -r tok max warnat up < <(printf '%s' "$in" | jq -n -r --arg e "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" '
     def num: select(type == "number" and . > 0);
     input as $p | (try input catch {}) as $s
     | ($p.context_window.total_input_tokens // 0 | if type == "number" then floor else 0 end) as $t
-    | ($p.context_window.context_window_size | num) as $size
+    | ((try ($p.context_window.context_window_size | num) catch null) // null) as $size
+    | ((try ($p.context_window.used_percentage | num) catch null) // null) as $up
     | ( (($e | tonumber?) | num)
-        // (try ($s.modelSettings[$p.model.id].autoCompactWindow | num) catch null)
-        // (try ($s.autoCompactWindow | num) catch null)
+        // (if (try $s.modelSettings[$p.model.id].autoCompactWindow catch null) == "auto" then null
+            else (try ($s.modelSettings[$p.model.id].autoCompactWindow | num) catch null)
+              // (try ($s.autoCompactWindow | num) catch null) end)
         // null ) as $w
     | ($w // $size) as $m
     | (if $size != null and $m != null and $m > $size then $size else $m end) as $max
-    | "\($t)\t\($max // "")\t\(if $w != null then $max else "" end)"' "${sargs[@]}" 2> /dev/null)
+    | "\($t)\t\($max // "-")\t\(if $w != null then $max else "-" end)\t\($up // "-")"' "${sargs[@]}" 2> /dev/null)
+  # "-" stands for an empty field: read would collapse adjacent tabs and shift the later fields.
+  [[ "$max" == - ]] && max=""
+  [[ "$warnat" == - ]] && warnat=""
+  [[ "$up" == - ]] && up=""
   [[ "$tok" =~ ^[0-9]+$ ]] || tok=0
+  [[ "$up" =~ ^[0-9]+(\.[0-9]+)?$ ]] || up=""
 fi
 
 # Growth segment: +Nk since the session's first non-zero context size, kept in a per-session file.
@@ -117,11 +129,19 @@ fi
 # after them, free space is dim. The split is an estimate: the payload carries only the total, so the
 # fixed parts are constants (override with CTX_EST_SYS/TOOLS/MCP/SKILLS, calibrate from /context),
 # memory is the CLAUDE.md byte size / 4, cached once per session. Omitted when tok is 0.
-if ((tok > 0)) && [[ "$max" =~ ^[0-9]+$ ]] && ((max > 0)); then
-  pct=$(((tok * 100 + max / 2) / max))
+if ((tok > 0)) && { [[ -n "$up" ]] || { [[ "$max" =~ ^[0-9]+$ ]] && ((max > 0)); }; }; then
+  if [[ -n "$up" ]]; then
+    pct=$(awk -v u="$up" 'BEGIN { printf "%d", u + 0.5 }')
+  else
+    pct=$(((tok * 100 + max / 2) / max))
+  fi
+  # The context-hygiene budget hook reads the window share from here, so both warn at the same size.
+  [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && [[ -n "$up" ]] && awk -v u="$up" 'BEGIN { printf "%d", u }' > "${TMPDIR:-/tmp}/cc-ctx-pct-$sid" 2> /dev/null
   # The only context warning: bold red from 95% of the configured auto-compaction window, the same
   # threshold as the context-hygiene hook.
-  if [[ "$warnat" =~ ^[0-9]+$ ]] && ((tok * 100 >= warnat * 95)); then
+  if [[ -n "$up" ]] && awk -v u="$up" 'BEGIN { exit !(u >= 95) }'; then
+    barcol=$'\e[1m\e[38;2;243;139;168m'
+  elif [[ -z "$up" && "$warnat" =~ ^[0-9]+$ ]] && ((tok * 100 >= warnat * 95)); then
     barcol=$'\e[1m\e[38;2;243;139;168m'
   else barcol=$'\e[38;2;148;226;213m'; fi
 
@@ -136,13 +156,13 @@ if ((tok > 0)) && [[ "$max" =~ ^[0-9]+$ ]] && ((max > 0)); then
     [[ "$est" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]] || est="3500 11000 9000 0 5000"
     [[ -n "$ff" ]] && printf '%s' "$est" > "$ff" 2> /dev/null
   fi
-  b=$(awk -v tok="$tok" -v max="$max" -v est="$est" 'BEGIN {
+  b=$(awk -v tok="$tok" -v max="${max:-0}" -v up="$up" -v est="$est" 'BEGIN {
     n = split(est, f, " "); fixed = 0
     for (i = 1; i <= n; i++) fixed += f[i]
     if (fixed > tok) { for (i = 1; i <= n; i++) f[i] = f[i] * tok / fixed; fixed = tok }
     f[6] = tok - fixed
     split("180;190;254 116;199;236 203;166;247 148;226;213 242;205;205 137;180;250", col, " ")
-    cells = 20; used = int(tok * cells / max + 0.5); if (used < 1) used = 1; if (used > cells) used = cells
+    cells = 20; used = int((up != "" ? up / 100 : tok / max) * cells + 0.5); if (used < 1) used = 1; if (used > cells) used = cells
     for (i = 1; i <= 6; i++) { raw[i] = f[i] * used / tok; c[i] = int(raw[i]); left += raw[i] - c[i] }
     left = used; for (i = 1; i <= 6; i++) left -= c[i]
     while (left-- > 0) { best = 0; bv = -1

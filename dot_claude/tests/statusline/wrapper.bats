@@ -169,7 +169,7 @@ TEAL=$'\e[38;2;148;226;213m'
 
 # Context bar: used / auto-compaction window, at the start of cship's line.
 bar_json() { jq --argjson t "$1" --argjson s "${2:-1000000}" --arg m "${3:-claude-opus-5-5}" \
-  '.context_window.total_input_tokens=$t | .context_window.context_window_size=$s | .model.id=$m' "$FIX/real.json"; }
+  'del(.context_window.used_percentage) | .context_window.total_input_tokens=$t | .context_window.context_window_size=$s | .model.id=$m' "$FIX/real.json"; }
 plain() { sed $'s/\e\\[[0-9;]*m//g'; }
 mksettings() {
   printf '{"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":300000}},"autoCompactWindow":200000}' > "$BATS_TEST_TMPDIR/settings.json"
@@ -228,4 +228,25 @@ mksettings() {
   mksettings
   run bash "$WRAP" <<< "$(bar_json 236818)"
   [[ "$output" != *"236k"* && "$output" != *"236818"* && "$output" != *"/1000k"* ]]
+}
+
+@test "bar: used_percentage from Claude Code wins over the settings, \"auto\" included" {
+  printf '{"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":"auto"}},"autoCompactWindow":200000}' > "$BATS_TEST_TMPDIR/settings.json"
+  export CC_SETTINGS="$BATS_TEST_TMPDIR/settings.json"
+  unset CLAUDE_CODE_AUTO_COMPACT_WINDOW
+  run bash "$WRAP" <<< "$(bar_json 150000 | jq '.context_window.used_percentage=15')"
+  [[ "$(plain <<< "$output")" == *" 15%  "* ]]
+  run bash "$WRAP" <<< "$(bar_json 150000 | jq '.context_window.used_percentage=95')"
+  [[ "$output" == *"${RED}95%"* ]]
+  [ "$(cat "$BATS_TEST_TMPDIR/cc-ctx-pct-$(jq -r .session_id <<< "$(bar_json 1)")")" = 95 ]
+}
+
+@test "bar: a per-model \"auto\" does not borrow the top-level window; a missing window size keeps the bar" {
+  printf '{"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":"auto"}},"autoCompactWindow":200000}' > "$BATS_TEST_TMPDIR/settings.json"
+  export CC_SETTINGS="$BATS_TEST_TMPDIR/settings.json"
+  unset CLAUDE_CODE_AUTO_COMPACT_WINDOW
+  run bash "$WRAP" <<< "$(bar_json 150000)"
+  [[ "$(plain <<< "$output")" == *" 15%  "* ]]
+  run bash "$WRAP" <<< "$(bar_json 150000 1000000 claude-sonnet-5-5 | jq 'del(.context_window.context_window_size)')"
+  [[ "$(plain <<< "$output")" == *" 75%  "* ]]
 }
