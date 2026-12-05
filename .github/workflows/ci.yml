@@ -251,6 +251,56 @@ jobs:
   # Every module's Homebrew packages exist, selected or not: a formula moved to
   # a cask or renamed (#280) fails here, not on a user's Mac. Read-only, seconds.
   # The queue and manual runs only, so a pull request stays cheap.
+  # The server replica: the module set of the author's machine plus claude_code,
+  # with `remote = true`, installed on the Ubuntu release the server runs. The
+  # default install above proves the dotfiles apply; this one proves that a
+  # server set up for sessions gets the same tools, the Claude Code settings,
+  # both jj hooks and every skill, with their flags.
+  server-replica:
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.install == 'true')
+    name: install (server replica, ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: hide the runner's conda
+        run: |
+          conda_cmd=$(command -v conda || true)
+          if [ -n "$conda_cmd" ]; then sudo rm -f "$conda_cmd"; fi
+
+      # Same shape as the config install.sh writes after the checklist, with the
+      # modules chosen by hand: the list is the author's own plus claude_code.
+      - name: select the replica's modules and answer remote
+        run: |
+          # shellcheck disable=SC2016 # the pattern matches a literal `$choices`
+          offered="[$(sed -nE 's/^# \[\[ \$choices = append \$choices "([a-z_]+) \|.*/"\1"/p' .chezmoi.toml.tmpl | paste -sd, -)]"
+          modules='"editor","git_advanced","atuin","python_dev","gcloud","containers","aerospace","onepassword","shell_tools","cli_extras","rust","prek","review","claude_code"'
+          mkdir -p "$HOME/.config/chezmoi"
+          printf '[data]\n  modulesVersion = %s\n  modules = [%s]\n  modulesOffered = %s\n  remote = true\n' \
+            "$(cat .chezmoitemplates/modulesVersion)" "$modules" "$offered" > "$HOME/.config/chezmoi/chezmoi.toml"
+          cat "$HOME/.config/chezmoi/chezmoi.toml"
+
+      - name: install from the checkout
+        run: sh ./install.sh
+
+      - name: verify the install
+        run: sh .github/scripts/verify-install.sh "${{ github.sha }}"
+
+      - name: dotfiles_doctor finds no problem
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          fish -c dotfiles_doctor
+
+      - name: verify the server replica
+        run: sh .github/scripts/verify-server.sh
+
   brew-exists:
     if: github.event_name != 'pull_request'
     name: every brew and cask exists (macos-15)
@@ -278,7 +328,7 @@ jobs:
   # by its tier, red when one failed or was cancelled.
   ci-ok:
     if: always()
-    needs: [changes, install, brew-exists]
+    needs: [changes, install, server-replica, brew-exists]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,0 +1,147 @@
+#!/bin/sh
+# Check an install made as the server replica: verify-server.sh
+#
+# The CI job installs with the module set of the author's machine plus
+# claude_code, answers `remote = true`, and runs this after verify-install.sh.
+# It checks what that install adds: the server-only prompt marker, the Claude
+# Code settings, hooks and skills (read from the installer's own table, so the
+# two cannot drift apart), and that the hooks and the guard run.
+# Every check runs; the script exits 1 when any of them failed.
+
+set -u
+
+export PATH="$HOME/.local/bin:$PATH"
+failures=0
+installer=.chezmoiscripts/run_after_install-claude-skills.sh
+
+check() {
+  label="$1"
+  shift
+  if "$@"; then
+    echo "ok: ${label}"
+  else
+    echo "FAILED: ${label}" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+answers_are_the_replica() {
+  chezmoi data --format=json | jq -e '.remote == true and (.modules | index("claude_code") != null)' > /dev/null
+}
+
+prompt_names_the_host() {
+  [ -s "$HOME/.config/fish/conf.d/remote.fish" ] || return 1
+  # shellcheck disable=SC2016 # fish expands $IS_REMOTE, not this shell
+  [ "$(fish -c 'echo $IS_REMOTE')" = 1 ] || return 1
+  # starship prints the hostname module only when IS_REMOTE is set.
+  host=$(hostname)
+  IS_REMOTE=1 starship module hostname | grep -qF "$host" || return 1
+  [ -z "$(env -u IS_REMOTE starship module hostname)" ]
+}
+
+no_ssh_client_config() {
+  [ ! -e "$HOME/.ssh/config" ]
+}
+
+claude_runs() {
+  claude --version
+}
+
+settings_list_the_hooks() {
+  jq -e . "$HOME/.claude/settings.json" > /dev/null || return 1
+  for hook in jj-graph-post.sh jj-stop-check.sh; do
+    jq -e --arg h "$hook" '[.hooks[][].hooks[].command] | any(contains($h))' "$HOME/.claude/settings.json" > /dev/null || {
+      echo "settings.json does not run ${hook}" >&2
+      return 1
+    }
+  done
+}
+
+hooks_run() {
+  for hook in jj-graph-post.sh jj-stop-check.sh; do
+    [ -x "$HOME/.claude/hooks/${hook}" ] || {
+      echo "${hook} is missing or not executable" >&2
+      return 1
+    }
+    echo '{}' | bash "$HOME/.claude/hooks/${hook}" || {
+      echo "${hook} failed on an empty event" >&2
+      return 1
+    }
+  done
+}
+
+# The guard must allow a rooted jj command and block one without -R: a guard
+# that never blocks would pass the first alone.
+guard_allows_and_blocks() {
+  fish_cmd=$(jq -r '[.hooks.PreToolUse[].hooks[].command | select(contains("jj-megamerge-guard"))][0]' "$HOME/.claude/settings.json")
+  [ -n "$fish_cmd" ] || return 1
+  allowed='{"tool_name":"Bash","tool_input":{"command":"jj -R /tmp/x log"}}'
+  blocked='{"tool_name":"Bash","tool_input":{"command":"jj new main"}}'
+  printf '%s' "$allowed" | sh -c "$fish_cmd" > /dev/null 2>&1 || {
+    echo "the guard blocked a rooted jj command" >&2
+    return 1
+  }
+  printf '%s' "$blocked" | sh -c "$fish_cmd" > /dev/null 2>&1 && {
+    echo "the guard allowed a jj command without -R" >&2
+    return 1
+  }
+  return 0
+}
+
+# The rows of the installer: repo|skill|pin|flag.
+skill_rows() {
+  sed -n "/<< 'ROWS'/,/^ROWS$/p" "$installer" | sed '1d;$d'
+}
+
+skills_are_installed_with_their_flags() {
+  rows=$(skill_rows)
+  [ "$(printf '%s\n' "$rows" | wc -l)" -ge 20 ] || {
+    echo "fewer than 20 skills in the installer" >&2
+    return 1
+  }
+  bad=0
+  while IFS='|' read -r _ skill _ flag; do
+    file="$HOME/.claude/skills/${skill}/SKILL.md"
+    if [ ! -f "$file" ]; then
+      echo "${skill} is not installed" >&2
+      bad=1
+      continue
+    fi
+    case "$flag" in
+      model-only) want='user-invocable: false' ;;
+      user-only) want='disable-model-invocation: true' ;;
+      *) want='' ;;
+    esac
+    if [ -n "$want" ] && ! grep -qxF "$want" "$file"; then
+      echo "${skill} lacks '${want}'" >&2
+      bad=1
+    fi
+  done << ROWS
+$rows
+ROWS
+  return $bad
+}
+
+removed_skills_are_absent() {
+  for skill in metrics-store global-rules error-analysis eval-audit evaluate-rag huggingface-papers pr-dashboard; do
+    [ ! -e "$HOME/.claude/skills/${skill}" ] || {
+      echo "${skill} should not be installed" >&2
+      return 1
+    }
+  done
+}
+
+check "the answers are the server replica's: remote and claude_code" answers_are_the_replica
+check "the prompt names the host only when IS_REMOTE is set" prompt_names_the_host
+check "no ssh client config on a remote server" no_ssh_client_config
+check "claude runs" claude_runs
+check "settings.json parses and runs both jj hooks" settings_list_the_hooks
+check "both hooks run on an empty event" hooks_run
+check "the guard allows a rooted jj command and blocks one without -R" guard_allows_and_blocks
+check "every skill of the installer is installed with its flag" skills_are_installed_with_their_flags
+check "the removed skills are absent" removed_skills_are_absent
+
+if [ "$failures" -ne 0 ]; then
+  echo "${failures} check(s) failed" >&2
+  exit 1
+fi
