@@ -39,27 +39,6 @@ function __check_tool_with_configs --description "Check tool installation and it
     end
 end
 
-# [[- if has "claude_code" $modules ]] #
-function __check_claude_skills --description "Check the Claude skills against the table in .chezmoidata/claude.yaml"
-    set -l dir $HOME/.claude/skills
-    # [[ range .claudeSkills ]] #
-    # [[- $name := index (splitList "/" .skill) 0 ]] #
-    if not test -f $dir/# [[ $name ]] #/SKILL.md
-        __dd_problem "skill # [[ $name ]] # is not installed (run chezmoi apply; the install needs gh logged in)"
-    else if test "$(cat $dir/# [[ $name ]] #/.dotfiles-pin 2>/dev/null)" != "# [[ .repo ]] #|# [[ .skill ]] #|# [[ .pin ]] #|# [[ .flag ]] #"
-        __dd_warning "skill # [[ $name ]] # is not at the pin of the table (run chezmoi apply)"
-    else
-        echo "  ✓ skill # [[ $name ]] #"
-    end
-    # [[ end ]] #
-    # [[ range .retiredSkills ]] #
-    if test -e $dir/# [[ . ]] #
-        __dd_warning "skill # [[ . ]] # is retired and still installed (run chezmoi apply)"
-    end
-    # [[ end ]] #
-end
-
-# [[ end ]] #
 function __check_forbidden_conda --description "Flag conda installations (forbidden by policy)"
     set -l found 0
     for path in "$HOME/anaconda3" "$HOME/miniconda3" "$HOME/anaconda" "$HOME/miniconda" \
@@ -232,12 +211,6 @@ function dotfiles_doctor --description "Check dotfiles health and tool installat
     echo ""
     echo "## Window manager"
     __check_tool_with_configs aerospace ".config/aerospace/aerospace.toml" $managed_files
-    # [[- end ]] #
-    # [[- if has "claude_code" $modules ]] #
-
-    echo ""
-    echo "## Claude Code skills"
-    __check_claude_skills
     # [[- end ]] #
     # [[- if has "editor" $modules ]] #
 

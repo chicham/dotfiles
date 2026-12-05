@@ -4,10 +4,8 @@
 # The CI job installs with the module set of the author's machine plus
 # claude_code, answers `remote = true`, and runs this after verify-install.sh.
 # It checks what that install adds: the server-only prompt marker, the Claude
-# Code settings, hooks and skills (read from the installer's own table, so the
-# two cannot drift apart), and that the hooks and the guard run.
-# The skill table and the retired list are read from the data chezmoi holds
-# (.chezmoidata/claude.yaml), the file the installer renders from.
+# Code settings and hooks, and that the hooks and the guard run. Skills are
+# not checked: `gh skill` owns them.
 # Every check runs; the script exits 1 when any of them failed.
 
 set -u
@@ -99,7 +97,7 @@ release_tools_run() {
 
 parity_lists_everything() {
   out=$(fish -c dotfiles_parity) || return 1
-  for want in "tool jj present" "tool claude present" "skill jj both" "skill org model-only" "mcp atuin"; do
+  for want in "tool jj present" "tool claude present" "mcp atuin"; do
     printf '%s\n' "$out" | grep -qxF "$want" || {
       echo "dotfiles_parity lacks: ${want}" >&2
       return 1
@@ -152,64 +150,6 @@ guard_allows_and_blocks() {
   return 0
 }
 
-# The rows of the table: repo|skill|pin|flag.
-skill_rows() {
-  chezmoi data --format=json | jq -r '.claudeSkills[] | [.repo, .skill, .pin, .flag] | join("|")'
-}
-
-skills_are_installed_with_their_flags() {
-  rows=$(skill_rows)
-  [ "$(printf '%s\n' "$rows" | wc -l)" -ge 16 ] || {
-    echo "fewer than 16 skills in the installer" >&2
-    return 1
-  }
-  bad=0
-  while IFS='|' read -r repo skill pin flag; do
-    row="$repo|$skill|$pin|$flag"
-    skill=${skill%%/*}
-    file="$HOME/.claude/skills/${skill}/SKILL.md"
-    if [ ! -f "$file" ]; then
-      echo "${skill} is not installed" >&2
-      bad=1
-      continue
-    fi
-    [ "$(cat "$HOME/.claude/skills/${skill}/.dotfiles-pin" 2> /dev/null)" = "$row" ] || {
-      echo "${skill} is not at the pin of the table" >&2
-      bad=1
-    }
-    case "$flag" in
-      model-only) want='user-invocable: false' ;;
-      user-only) want='disable-model-invocation: true' ;;
-      *) want='' ;;
-    esac
-    if [ -n "$want" ] && ! grep -qxF "$want" "$file"; then
-      echo "${skill} lacks '${want}'" >&2
-      bad=1
-    fi
-  done << ROWS
-$rows
-ROWS
-  return $bad
-}
-
-# The retired list of the table; the job seeds some of them before the install,
-# so a prune that does nothing fails here.
-removed_skills_are_absent() {
-  retired=$(chezmoi data --format=json | jq -r '.retiredSkills[]')
-  [ "$(printf '%s\n' "$retired" | wc -l)" -ge 30 ] || {
-    echo "the retired list is missing or short" >&2
-    return 1
-  }
-  bad=0
-  for skill in $retired; do
-    if [ -e "$HOME/.claude/skills/${skill}" ]; then
-      echo "${skill} should have been removed" >&2
-      bad=1
-    fi
-  done
-  return $bad
-}
-
 # The seeded settings.json held a key and a hook of the user's own: the merge
 # keeps both next to the managed ones.
 settings_merge_kept_the_users_keys() {
@@ -230,6 +170,8 @@ every_hook_command_resolves() {
   for cmd in $(jq -r '[.hooks[][].hooks[].command] | .[]' "$HOME/.claude/settings.json" | awk '{print ($1 == "bash" || $1 == "sh") ? $2 : $1}' | sort -u); do
     case "$cmd" in
       */seeded-user-hook*) continue ;;
+      # a skill script is installed by `gh skill`, not by the dotfiles
+      "$HOME"/.claude/skills/*) continue ;;
       /*) [ -e "$cmd" ] || {
         echo "hook command ${cmd} does not exist" >&2
         bad=1
@@ -269,8 +211,6 @@ check "claude runs" claude_runs
 check "settings.json parses and runs both jj hooks" settings_list_the_hooks
 check "both hooks run on an empty event" hooks_run
 check "the guard allows a rooted jj command and blocks one without -R" guard_allows_and_blocks
-check "every skill of the installer is installed with its flag" skills_are_installed_with_their_flags
-check "the retired skills are gone" removed_skills_are_absent
 check "the settings merge kept the user's own key and hook" settings_merge_kept_the_users_keys
 check "every hook command resolves to something that runs" every_hook_command_resolves
 check "git commit and jj describe work with the server's empty signing key" session_actions_work
