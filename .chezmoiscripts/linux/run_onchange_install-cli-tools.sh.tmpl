@@ -19,7 +19,9 @@ trap 'rm -rf "$work"' EXIT
 # shellcheck disable=SC2329 # the calls below exist only with the cli_extras module
 install_tool() {
   name=$1 version=$2 url=$3 checksum=$4 bins=$5
-  if command -v "$name" > /dev/null 2>&1 && "$name" --version 2>&1 | grep -qF "$version"; then
+  # The copy this script installs, not any on PATH: a system package of the same
+  # version (a CI runner ships yq) must not keep ~/.local/bin without the tool.
+  if [ -x "$BIN/$name" ] && "$BIN/$name" --version 2>&1 | grep -qF "$version"; then
     return 0
   fi
   dir="$work/$name"

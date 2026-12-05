@@ -18,7 +18,7 @@ work=$(mktemp -d) || exit 0
 trap 'rm -rf "$work"' EXIT
 
 echo "Installing bats-core $VERSION..."
-if curl -fsSL --retry 3 -o "$work/bats.tar.gz" \
+if curl -fsSL --retry 5 --retry-delay 2 -o "$work/bats.tar.gz" \
   "https://github.com/bats-core/bats-core/archive/refs/tags/v$VERSION.tar.gz" \
   && tar -xzf "$work/bats.tar.gz" -C "$work" \
   && (cd "$work/bats-core-$VERSION" && ./install.sh "$PREFIX" > /dev/null); then
