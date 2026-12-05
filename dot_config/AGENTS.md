@@ -60,19 +60,26 @@ Accuracy drops as context grows. Keep it small and recoverable. Load `/context-h
   what to return, with a word cap (about 300 words; evidence as counts, paths and short verbatim lines,
   never whole files or logs): every returned word stays in the main context. The main session checks
   the result before reporting it.
-- Subagents run on Sonnet: pass `model: "sonnet"` to every Agent call, unless the user names another
-  model or the agent type fixes its own (the `/scout` stays Haiku). An Agent call without `model`
-  falls back to `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet, set in `settings.json`), never to the main model.
+- Subagents: pass `model: "haiku"` to read-only ones (search, log reading, summarizing: mistakes are
+  cheap to spot) and `model: "sonnet"` to ones that edit code, unless the user names another model or the
+  agent type fixes its own (the `/scout` stays Haiku). An Agent call without `model` falls back to
+  `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet, set in `settings.json`), never to the main model.
 - Checkpoint decisions, paths and open items to org (`~/.orgfiles/agents/`) at each phase end.
   Do not suggest a reset because the context grew: the warning at 95% of the auto-compact window is the
   size signal. On it, checkpoint, then suggest `/clear` rather than `/compact`.
 - **Token budget.** Every turn re-reads the whole context, so context size times turns is the cost.
-  - Main sessions run on Sonnet. Switch to Opus with `/model` only for design or hard debugging, then back.
+  - Main sessions run on Opus 5.5 at its default effort (medium). Escalate in this order: (1) add
+    self-verification (prek, build, script); (2) raise effort one level with `/effort`; (3) move up a
+    model, starting at a lower effort. Use Fable 5.2 (`/model`) for large refactors, migrations,
+    architecture planning or leading many subagents, or when Opus at high falls short; then switch back.
+    Work a command can check runs at low effort, and only its failures re-run at high.
+  - Switch models only at a task boundary, together with `/clear`: a switch drops the prompt cache.
   - `/clear` at every task boundary: it is free, while each auto-compaction is a large request plus a cache rewrite.
   - Never poll another session or a background task: replies and completions arrive as notifications.
   - Avoid forks: a fork always runs on the parent's model and carries its whole context.
 - **Advisor: design decisions and hard bugs only, once per task.** It re-reads the whole conversation
-  uncached on a costlier model. Any other task gets no advisor call.
+  uncached on a costlier model. Any other task gets no advisor call. It only helps if actually consulted,
+  and no tested pairing clearly beat the executor alone: judge whether a call changed the outcome.
 
 ## Communication
 - Start every answer with its main idea. Write one idea per sentence.

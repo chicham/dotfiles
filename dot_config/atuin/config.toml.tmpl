@@ -28,7 +28,7 @@ update_check = true
 sync_frequency = "5m"
 
 ## Search configuration
-search_mode = "fuzzy"           # Options: prefix, fulltext, fuzzy, skim
+search_mode = "daemon-fuzzy"           # Options: prefix, fulltext, fuzzy, skim
 filter_mode = "global"          # Default filter; overridden per-binding in fish
                                 # (ctrl-r = global, alt-r = directory)
 workspaces = true               # Enable git repository detection for workspace filtering
@@ -101,7 +101,9 @@ strategy = "auto"               # Preview height strategy: auto, static, fixed
 ## Daemon settings
 [daemon]
 # enabled = false               # Use daemon for syncing (requires running 'atuin daemon')
+enabled = true
 sync_frequency = 300            # Daemon sync frequency in seconds
+autostart = true
 # socket_path = "~/.local/share/atuin/atuin.sock"
 # systemd_socket = false        # Use systemd socket activation
 # tcp_port = 8889               # TCP port for non-Unix systems
@@ -110,3 +112,6 @@ sync_frequency = 300            # Daemon sync frequency in seconds
 # [theme]
 # name = "default"              # Theme name (default, autumn, marine, or custom)
 # debug = false                 # Output extra theme debugging information
+
+[threads]
+enabled = true
