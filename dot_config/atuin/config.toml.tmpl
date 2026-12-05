@@ -28,7 +28,9 @@ update_check = true
 sync_frequency = "5m"
 
 ## Search configuration
-search_mode = "daemon-fuzzy"           # Options: prefix, fulltext, fuzzy, skim
+# daemon-fuzzy is a variant of the Homebrew build only: the Linux release
+# refuses to load a config that names it, which breaks every atuin command.
+search_mode = "# [[ if eq .chezmoi.os "darwin" ]] #daemon-fuzzy# [[ else ]] #fuzzy# [[ end ]] #"           # Options: prefix, fulltext, fuzzy, skim
 filter_mode = "global"          # Default filter; overridden per-binding in fish
                                 # (ctrl-r = global, alt-r = directory)
 workspaces = true               # Enable git repository detection for workspace filtering

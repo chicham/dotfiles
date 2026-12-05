@@ -413,7 +413,7 @@ if test -f $HOME/.config.local.fish
 end
 
 # Initialize 1Password plugins if installed
-if type -q op
+if type -q op; and test -f $HOME/.config/op/plugins.sh
     source $HOME/.config/op/plugins.sh
 end
 
