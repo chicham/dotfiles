@@ -855,6 +855,21 @@ rex.action{
   end,
 }
 
+-- Ctrl+A o: pick a captured agent thread (atuin threads) in an fzf popup and
+-- resume it in a pane split from this one. Scoped to this pane's repository;
+-- ctrl-r in the picker shows every thread.
+rex.action{
+  name     = "thread_pick",
+  title    = "Resume Agent Thread",
+  category = "Agents",
+  run      = function(ctx, args)
+    local dir = pane_dir(ctx.block_id)
+    popup({ scripts .. "thread-pick", "--popup", "-r", dir, "-b", ctx.block_id }, dir,
+      { 0.05, 0.05, 0.9, 0.9 })
+  end,
+}
+rex.bind(P .. "o", "thread_pick")
+
 -- The Activity sidebar is Rex's own agent list: state per pane, click to jump.
 -- Ctrl+A b toggles the sidebar on whichever panel it last showed; this always
 -- opens Activity.
@@ -902,3 +917,6 @@ rex.bind("alt+[Digit9]", "type_text", { text = "^" })
 rex.bind("alt+[Digit0]", "type_text", { text = "@" })
 rex.bind("alt+[Minus]", "type_text", { text = "]" })
 rex.bind("alt+[Equal]", "type_text", { text = "}" })
+
+-- Claude Code reopens by itself after a Rex restart only under ~/code.
+rex.set("resume.trust.claude.dir", "~/code")

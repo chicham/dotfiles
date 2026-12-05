@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# thread-pick [--popup] [-r DIR] [-b BLOCK]
+#
+# Pick a captured coding-agent thread (atuin threads) with fzf and resume it in
+# a new pane split from BLOCK, in the thread's own directory. Subagent threads
+# (parent_kind "subagent") are hidden: they are resumed through their parent.
+#
+# Starts scoped to the repository holding DIR (every thread whose cwd lies
+# under its root, jj workspaces under .workspaces/ included); ctrl-r toggles
+# between that and every thread. enter resumes, ctrl-x forks (a new session
+# with the same history), esc cancels. --popup paints the floating-layer
+# background (popup.bash). Exits 0 after a resume or a cancel, 1 on a failure.
+set -euo pipefail
+
+# Rex actions run with the server's PATH, which lacks Homebrew.
+export PATH="/opt/homebrew/bin:$PATH"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+popup=0 dir=$PWD block=${REX_BLOCK:-}
+while (($#)); do
+  case "$1" in
+    --popup) popup=1 ;;
+    -r)
+      dir=$2
+      shift
+      ;;
+    -b)
+      block=$2
+      shift
+      ;;
+    --list)
+      shift
+      mode=$1
+      root=${2:-}
+      break
+      ;;
+    *)
+      echo "thread-pick: unknown argument $1" >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+# --list MODE ROOT: the fzf source. Tab-separated: atuin id, cwd, then the
+# shown columns (agent, last activity, title, directory).
+if [[ -n ${mode:-} ]]; then
+  atuin threads list --style ndjson 2> /dev/null | jq -r --arg mode "$mode" \
+    --arg root "$root" --arg home "$HOME" '
+    select(.parent_kind != "subagent")
+    | select($mode == "all" or $root == "" or .cwd == $root or (.cwd | startswith($root + "/")))
+    | [.atuin_id, .cwd, .harness, (.updated_at[0:16] | sub("T"; " ")),
+       ((.title // .preview // "") | gsub("[\t\n]"; " ") | .[0:80]),
+       (.cwd | sub("^" + $home; "~"))] | @tsv'
+  exit 0
+fi
+
+# The repository root, so threads from any of its jj workspaces show up.
+root=$(git -C "$dir" rev-parse --show-toplevel 2> /dev/null || true)
+root=${root%%/.workspaces/*}
+
+fzf_opts=()
+if ((popup)); then
+  # shellcheck source=popup.bash
+  source "$here/popup.bash"
+  popup_paint
+  fzf_opts=("${POPUP_FZF_OPTS[@]}")
+fi
+
+self="$here/thread-pick"
+first=repo
+[[ -n $root ]] || first=all
+out=$(
+  "$self" --list "$first" "$root" | fzf ${fzf_opts[@]+"${fzf_opts[@]}"} \
+    --delimiter='\t' --with-nth=3.. --nth=3.. --no-sort --layout=reverse \
+    --border-label=' threads ' --prompt="$first> " \
+    --header='enter resume · ctrl-x fork · ctrl-r repo/all' \
+    --preview='atuin threads show {1} --style plain 2> /dev/null | head -n 300' \
+    --preview-window='down,60%,wrap' \
+    --expect=ctrl-x --with-shell='bash -c' \
+    --bind="ctrl-r:transform:if [[ \$FZF_PROMPT == repo* ]]; then echo \"change-prompt(all> )+reload('$self' --list all '$root')\"; else echo \"change-prompt(repo> )+reload('$self' --list repo '$root')\"; fi"
+) || exit 0 # esc or no match: nothing to resume
+
+key=$(sed -n 1p <<< "$out")
+line=$(sed -n 2p <<< "$out")
+[[ -n $line ]] || exit 0
+IFS=$'\t' read -r id cwd _ _ title _ <<< "$line"
+
+args=(threads resume)
+[[ $key == ctrl-x ]] && args+=(--fork)
+split=(rex split --interactive --label "${title:0:40}")
+[[ -n $block ]] && split+=(-b "$block")
+[[ -d $cwd ]] && split+=(--cwd "$cwd")
+exec "${split[@]}" -- /opt/homebrew/bin/atuin "${args[@]}" "$id"
