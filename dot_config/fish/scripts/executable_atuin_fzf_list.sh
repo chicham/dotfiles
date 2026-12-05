@@ -40,6 +40,7 @@ fmt="{exit}${US}{relativetime}${US}{duration}${US}{command}"
 # directory's history) - that's a valid "empty list" state for fzf's
 # reload, not a failure, so don't let it abort the script.
 # Commands agents ran (atuin hooks) stay out of the picker: only the user's own.
+# shellcheck disable=SC2016 # $all-user is atuin's literal filter name, not a variable
 atuin search --print0 --format "$fmt" --filter-mode "$filter_mode" --author '$all-user' \
   ${mode[@]+"${mode[@]}"} ${limit[@]+"${limit[@]}"} -- "$query" 2> /dev/null \
   | perl -CO -0777 -ne '
