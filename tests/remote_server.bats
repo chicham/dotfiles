@@ -17,6 +17,7 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   managed=$(chezmoi_managed "$H")
   printf '%s\n' "$managed" | grep -qxF .config/fish/conf.d/remote.fish
   ! printf '%s\n' "$managed" | grep -qxF .ssh/config
+  [ -z "$(printf '%s\n' "$managed" | grep -E '^\.ssh(/|$)')" ]
 }
 
 @test "a workstation gets neither remote.fish nor the remote exclusions" {

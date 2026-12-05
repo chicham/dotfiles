@@ -66,8 +66,10 @@ Library/LaunchAgents/**
 # Terminal emulator configs (use system defaults on remote servers)
 # macOS-specific GUI applications
 .config/aerospace/**
-# SSH client config (remote servers shouldn't override SSH client settings)
-.ssh/config
+# Nothing under ~/.ssh: a server keeps its own client config and keys, and an
+# apply must never replace a file that lets the user back in.
+.ssh
+.ssh/**
 {{ end }}
 
 # Module-based exclusions.
