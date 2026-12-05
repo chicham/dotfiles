@@ -49,6 +49,19 @@ Host # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/2oxg3bs6wjvkaeosomine
   IdentitiesOnly yes
   ForwardAgent yes
 
+# obelix without the VPN: Rex forward (launchd dev.rex.fwd-obelix-ssh) 127.0.0.1:2222 -> obelix:22
+Host obelix-git
+  User # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/2oxg3bs6wjvkaeosomineufwmy/username" ]] #
+  HostName 127.0.0.1
+  Port 2222
+  # Reuse obelix's known_hosts entry so the host key is still checked
+  HostKeyAlias # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/2oxg3bs6wjvkaeosomineufwmy/url" ]] #
+  IdentityFile ~/.ssh/Artefact.pub
+  IdentitiesOnly yes
+  ControlMaster auto
+  ControlPath ~/.ssh/cm-%r@%h:%p
+  ControlPersist 10m
+
 Host # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/g2d6jymgnpl2wzkn4plter4a2a/Title" ]] #
   User # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/g2d6jymgnpl2wzkn4plter4a2a/username" ]] #
   HostName # [[ onepasswordRead "op://zi6mi6qyqy44se6ghjsye3742i/g2d6jymgnpl2wzkn4plter4a2a/url" ]] #
