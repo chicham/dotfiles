@@ -22,6 +22,26 @@ linuxTools:
     version: 0.25.6
     url: https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.6/tree-sitter-linux-x64.gz
     bins: [tree-sitter]
+  - name: hexyl
+    version: 0.17.0
+    url: https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-unknown-linux-musl.tar.gz
+    bins: [hexyl]
+  - name: fx
+    version: 40.0.2
+    url: https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64
+    bins: [fx]
+  - name: lnav
+    version: 0.14.1
+    url: https://github.com/tstack/lnav/releases/download/v0.14.1/lnav-0.14.1-linux-musl-x86_64.zip
+    bins: [lnav]
+  - name: mcat
+    version: 0.6.9
+    url: https://github.com/Skardyy/mcat/releases/download/v0.6.9/mcat-v0.6.9-x86_64-unknown-linux-musl.tar.xz
+    bins: [mcat]
+  - name: ouch
+    version: 0.8.3
+    url: https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-x86_64-unknown-linux-musl.tar.gz
+    bins: [ouch]
   # remoteOnly: a workstation renders ~/.ssh/config with onepasswordRead as soon
   # as op is installed, so op is upgraded here only where ~/.ssh is not managed.
   - name: op

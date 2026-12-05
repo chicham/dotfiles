@@ -37,7 +37,8 @@ install_tool() {
     # a bare gzip of the one binary (tree-sitter), not a tarball
     *.tar.gz | *.tgz) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
     *.gz) gzip -dc "$archive" > "$dir/x/${bins%% *}" || return 1 ;;
-    *) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
+    # a release that is the executable itself, not an archive (fx)
+    *) cp "$archive" "$dir/x/${bins%% *}" || return 1 ;;
   esac
   for b in $bins; do
     src=$(find "$dir/x" -type f -name "$b" | head -1)

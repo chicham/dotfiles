@@ -30,6 +30,7 @@ packages:
         - 'lnav'
         - 'duckdb'
         - 'bun'
+        - 'poppler'
       casks:
         - 'font-fira-code-nerd-font'
         - 'google-chrome'
@@ -58,7 +59,12 @@ packages:
           - 'choose-rust'
           - 'hyperfine'
           - 'bottom'
-        casks: []
+          - 'bats-core'
+          - 'yq'
+          - 'pandoc'
+          - 'youplot'
+        casks:
+          - 'terminal-browser'
       rust:
         brews:
           - 'rust'

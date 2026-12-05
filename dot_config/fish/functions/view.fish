@@ -30,6 +30,13 @@
 #   quitting the pager early counts as success.
 #   Tools are run with `command`, so aliases and functions of the same name are
 #   ignored.
+#   On a terminal view is a pager: bat is forced to page (--paging=always), so
+#   a file that fits the screen stays open until it is quit instead of being
+#   printed. mcat pages documents with -p, and hexyl and ouch output is piped,
+#   both through bat; less -R is used only when bat is not installed. Images
+#   and video stay inline, which a pager cannot hold.
+#   When stdout is not a terminal nothing pages and the flags are the same as
+#   before.
 function view --description 'Show a file with the viewer matching its extension'
     set -l config_dir "$BAT_CONFIG_DIR"
     test -n "$config_dir"; or set config_dir $HOME/.config/bat
@@ -51,14 +58,31 @@ function view --description 'Show a file with the viewer matching its extension'
     end
     set -l name (string replace -r -- '(?s)^.*/' '' $file | string lower | string collect)
 
+    # On a terminal every viewer stays open as a pager until it is quit; bat's
+    # "auto" would print and return when the output fits the screen.
+    set -l paging auto
+    set -l on_tty
+    if command test -t 1
+        set paging always
+        set on_tty 1
+    end
+
     # These print through the pager instead of opening a viewer.
     set -l sink cat
     for cmd in bat batcat
         if command -q $cmd
             # The language stops bat from highlighting over the formatter's colours.
-            set sink $cmd --language=txt --style=plain --paging=auto --wrap=never
+            set sink $cmd --language=txt --style=plain --paging=$paging --wrap=never
             break
         end
+    end
+
+    # mcat pages through its own pager unless told otherwise; bat is used when
+    # it is installed, and less only when it is not.
+    set -l mcat_page
+    if test -n "$on_tty"
+        set mcat_page -p
+        test "$sink[1]" != cat; and set -a mcat_page --pager "$sink"
     end
 
     switch "$name"
@@ -156,8 +180,29 @@ function view --description 'Show a file with the viewer matching its extension'
             case 'ouch:*'
                 set -a viewer --format $ext
             case mcat:md mcat:markdown
-                command mcat -e md <$file
+                # Markdown is rendered from stdin, so it is paged like the others.
+                command mcat $mcat_page -e md <$file
                 return
+        end
+    end
+
+    if test -n "$on_tty"
+        switch "$viewer[1]"
+            case mcat
+                # Images and video are drawn inline, which a pager cannot hold.
+                if not string match -qr -- '\.(png|jpe?g|gif|webp|svg|mp4|mov|mkv|webm)$' $name
+                    set -a viewer $mcat_page
+                end
+            case hexyl ouch
+                # Their output is text; the pager keeps it open until it is quit.
+                set -l pager $sink
+                test "$sink[1]" = cat; and command -q less; and set pager less -R
+                if test "$pager[1]" != cat
+                    test "$viewer[1]" = hexyl; and set -a viewer --color=always
+                    command $viewer $file | command $pager
+                    __view_status $pipestatus[1] $pipestatus[2]
+                    return
+                end
         end
     end
 
@@ -165,9 +210,13 @@ function view --description 'Show a file with the viewer matching its extension'
 end
 
 function __view_pager --description 'view: hand the arguments to bat, batcat or cat'
+    # On a terminal bat stays open as a pager; a flag given by the caller comes
+    # after this one and wins.
+    set -l paging
+    command test -t 1; and set paging --paging=always
     for cmd in bat batcat
         if command -q $cmd
-            command $cmd $argv
+            command $cmd $paging $argv
             return
         end
     end

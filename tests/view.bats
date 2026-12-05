@@ -30,7 +30,7 @@ setup() {
     echo "exec '$FISH' --no-config -c 'source \$argv[1]; view \$argv[2..]' -- '$SRC' \"\$@\""
   } > "$SYS/view"
   chmod +x "$SYS/view"
-  for tool in bat batcat cat mcat fx hl lnav ouch hexyl; do
+  for tool in bat batcat cat mcat fx hl lnav ouch hexyl less; do
     cat > "$BIN/$tool" << 'FAKE'
 #!/bin/sh
 printf '%s' "${0##*/}"
@@ -586,4 +586,59 @@ in_shell() {
     "source '$SRC'; source aliases.fish; v a.md" < /dev/null
   [ "$status" -eq 0 ]
   [[ $output == *"mcat [a.md]" ]]
+}
+
+# view FILE on a pseudo-terminal, with the fakes on PATH.
+on_tty() {
+  run python3 "$REPO_ROOT/tests/helpers/in_pty.py" 100 env PATH="$BIN:$SYS" "$SYS/view" "$@"
+}
+
+@test "on a terminal bat is forced to page, so a short file stays open" {
+  : > a.txt
+  on_tty a.txt
+  [[ $output == *"bat [--paging=always] [a.txt]"* ]]
+}
+
+@test "on a terminal a table is paged with bat --paging=always" {
+  : > a.json
+  on_tty a.json
+  [[ $output != *"--paging=auto"* ]] || return 1
+  : > a.csv
+  on_tty a.csv
+  [[ $output == *"--paging=always"* ]]
+}
+
+@test "on a terminal documents, hexyl and ouch page through bat, images do not" {
+  local pager="bat [--language=txt] [--style=plain] [--paging=always] [--wrap=never]"
+  : > a.md
+  on_tty a.md
+  [[ $output == *"mcat [-p] [--pager] [bat --language=txt --style=plain --paging=always --wrap=never] [a.md]"* ]] || return 1
+  : > a.bin
+  on_tty a.bin
+  [[ $output == *"$pager"* ]] && [[ $output != *"less"* ]] || return 1
+  : > a.zip
+  on_tty a.zip
+  [[ $output == *"$pager"* ]] && [[ $output != *"less"* ]] || return 1
+  : > a.png
+  on_tty a.png
+  [[ $output == *"mcat [a.png]"* ]] && [[ $output != *"[-p]"* ]]
+}
+
+@test "on a terminal less pages hexyl and ouch only when bat is missing" {
+  rm "$BIN/bat" "$BIN/batcat"
+  : > a.bin
+  on_tty a.bin
+  [[ $output == *"less [-R]"* ]] || return 1
+  : > a.md
+  on_tty a.md
+  [[ $output == *"mcat [-p] [a.md]"* ]]
+}
+
+@test "off a terminal nothing pages and the flags are unchanged" {
+  : > a.md
+  run view a.md
+  [ "$output" = "mcat [a.md]" ]
+  : > a.txt
+  run view a.txt
+  [ "$output" = "bat [a.txt]" ]
 }
