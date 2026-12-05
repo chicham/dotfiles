@@ -101,6 +101,7 @@ skills_are_installed_with_their_flags() {
   }
   bad=0
   while IFS='|' read -r _ skill _ flag; do
+    skill=${skill%%/*}
     file="$HOME/.claude/skills/${skill}/SKILL.md"
     if [ ! -f "$file" ]; then
       echo "${skill} is not installed" >&2

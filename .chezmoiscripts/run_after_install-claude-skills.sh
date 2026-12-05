@@ -42,17 +42,25 @@ add_flag() {
   rm -f "$tmp"
 }
 
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+# A row's skill is a name, or a path inside the repo ("gating/SKILL.md") for a
+# repo whose skill folder gh cannot find by name; the installed folder is the
+# first path segment either way.
 while IFS='|' read -r repo skill pin flag; do
   [ -n "$repo" ] || continue
+  name=${skill%%/*}
   set -- "$repo" "$skill" --agent claude-code --scope user --force
   [ "$pin" = "-" ] || set -- "$@" --pin "$pin"
-  if gh skill install "$@" > /dev/null 2>&1; then
+  if gh skill install "$@" > "$log" 2>&1; then
     case "$flag" in
-      model-only) add_flag "$skill" "user-invocable: false" ;;
-      user-only) add_flag "$skill" "disable-model-invocation: true" ;;
+      model-only) add_flag "$name" "user-invocable: false" ;;
+      user-only) add_flag "$name" "disable-model-invocation: true" ;;
     esac
   else
-    echo "Claude skills: could not install $skill from $repo; it is retried on the next apply." >&2
+    echo "Claude skills: could not install $name from $repo; it is retried on the next apply." >&2
+    sed 's/^/  /' "$log" >&2
   fi
 done << 'ROWS'
 chicham/skills|jj|-|-
@@ -67,7 +75,7 @@ chicham/skills|gh-issues|-|user-only
 chicham/skills|debug|-|user-only
 chicham/skills|youplot|-|user-only
 tristanmanchester/agent-skills|jax-development|-|-
-oaustegard/claude-skills|gating|flowing-v1.6.0|model-only
+oaustegard/claude-skills|gating/SKILL.md|flowing-v1.6.0|model-only
 j178/prek|prek|v0.5.10|-
 code-yeongyu/lazycodex|ast-grep|v5.1.70|user-only
 wandb/skills|wandb-primary|-|user-only

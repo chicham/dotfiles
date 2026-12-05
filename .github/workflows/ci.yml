@@ -264,7 +264,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      GH_TOKEN: ${{ github.token }}
+      # chicham/skills is private: SKILLS_READ_TOKEN is a read-only token for it
+      # (public repos need no scope). Without it the job still runs and the
+      # installs from that repo fail, which verify-server.sh reports.
+      GH_TOKEN: ${{ secrets.SKILLS_READ_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

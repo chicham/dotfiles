@@ -64,6 +64,10 @@ if [ "$#" -eq 0 ]; then
   exit 0
 fi
 
+# prek and pre-commit read the project of the current folder; the templates
+# do not depend on it.
+cd "$HOME"
+
 echo "Generating git hook templates with $TOOL..."
 if [ "$TOOL" = "prek" ]; then
   prek util init-template-dir "$TEMPLATE_DIR" "$@"
