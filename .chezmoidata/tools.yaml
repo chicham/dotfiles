@@ -18,3 +18,10 @@ linuxTools:
     url: https://github.com/lightonai/next-plaid/releases/download/v1.8.5/colgrep-x86_64-unknown-linux-gnu.tar.xz
     checksum: https://github.com/lightonai/next-plaid/releases/download/v1.8.5/colgrep-x86_64-unknown-linux-gnu.tar.xz.sha256
     bins: [colgrep]
+  # remoteOnly: a workstation renders ~/.ssh/config with onepasswordRead as soon
+  # as op is installed, so op is upgraded here only where ~/.ssh is not managed.
+  - name: op
+    version: 2.42.0
+    url: https://cache.agilebits.com/dist/1P/op2/pkg/v2.42.0/op_linux_amd64_v2.42.0.zip
+    bins: [op]
+    remoteOnly: true

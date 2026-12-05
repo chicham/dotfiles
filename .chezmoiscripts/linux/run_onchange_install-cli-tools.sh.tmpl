@@ -45,10 +45,12 @@ install_tool() {
 
 failed=0
 {{ if has "cli_extras" .modules }}{{ range .linuxTools -}}
+{{ if or (not (get . "remoteOnly")) (get $ "remote") -}}
 install_tool '{{ .name }}' '{{ .version }}' '{{ .url }}' '{{ get . "checksum" | default "" }}' '{{ join " " .bins }}' || {
   echo "Could not install {{ .name }} {{ .version }}; it is retried when this script changes." >&2
   failed=1
 }
+{{ end -}}
 {{ end }}{{ end -}}
 [ "$failed" = 0 ] || echo "Some tools were not installed; run 'chezmoi apply' after fixing the cause." >&2
 exit 0
