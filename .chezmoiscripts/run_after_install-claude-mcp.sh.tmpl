@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# Register the MCP servers Claude Code needs, at user scope, with `claude mcp`:
+# the file they live in (~/.claude.json) is Claude Code's own state, so it is
+# written through the CLI and never templated. atuin's MCP server serves its
+# shell and thread history; its hooks are in settings.json.
+#
+# A plain run_after_ script: a skipped registration is retried on the next
+# apply, and the check below keeps every later apply instant.
+
+set -eu
+
+PATH="$HOME/.local/bin:$PATH"
+
+command -v claude > /dev/null 2>&1 || {
+  echo "Claude MCP: claude is not installed yet; run 'chezmoi apply' again after it is." >&2
+  exit 0
+}
+
+atuin_bin="{{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/atuin{{ else }}{{ .chezmoi.homeDir }}/.local/bin/atuin{{ end }}"
+
+if [ ! -x "$atuin_bin" ]; then
+  echo "Claude MCP: $atuin_bin is not installed yet; run 'chezmoi apply' again after it is." >&2
+  exit 0
+fi
+
+if claude mcp get atuin > /dev/null 2>&1; then
+  exit 0
+fi
+
+claude mcp add --scope user atuin -- "$atuin_bin" mcp

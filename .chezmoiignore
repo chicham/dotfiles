@@ -84,6 +84,7 @@ Library/LaunchAgents/**
 .config/aerospace/**
 {{ end }}
 {{ if not (has "atuin" $modules) }}
+.chezmoiscripts/install-claude-mcp.sh
 .config/atuin/**
 .config/fish/scripts/atuin_fzf_list.sh
 {{ end }}
@@ -99,6 +100,7 @@ Library/LaunchAgents/**
 {{ if not (has "claude_code" $modules) }}
 .chezmoiscripts/install-claude-code.sh
 .chezmoiscripts/install-claude-skills.sh
+.chezmoiscripts/install-claude-mcp.sh
 {{ end }}
 {{ if not (has "pi" $modules) }}
 .chezmoiscripts/install-pi.sh

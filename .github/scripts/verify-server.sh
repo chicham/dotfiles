@@ -6,13 +6,14 @@
 # It checks what that install adds: the server-only prompt marker, the Claude
 # Code settings, hooks and skills (read from the installer's own table, so the
 # two cannot drift apart), and that the hooks and the guard run.
+# The skill table and the retired list are read from the data chezmoi holds
+# (.chezmoidata/claude.yaml), the file the installer renders from.
 # Every check runs; the script exits 1 when any of them failed.
 
 set -u
 
 export PATH="$HOME/.local/bin:$PATH"
 failures=0
-installer=.chezmoiscripts/run_after_install-claude-skills.sh
 
 check() {
   label="$1"
@@ -72,6 +73,26 @@ init_with_signed_out_op() {
   chezmoi init --promptDefaults > /dev/null
 }
 
+atuin_is_wired_into_claude() {
+  for event in PreToolUse PostToolUse PostToolUseFailure; do
+    jq -e --arg e "$event" '[.hooks[$e][].hooks[].command] | any(endswith("atuin hook claude-code"))' "$HOME/.claude/settings.json" > /dev/null || {
+      echo "settings.json has no atuin hook for ${event}" >&2
+      return 1
+    }
+  done
+  jq -e '.mcpServers.atuin.args == ["mcp"]' "$HOME/.claude.json" > /dev/null
+}
+
+parity_lists_everything() {
+  out=$(fish -c dotfiles_parity) || return 1
+  for want in "tool jj present" "tool claude present" "skill jj both" "skill org model-only" "mcp atuin"; do
+    printf '%s\n' "$out" | grep -qxF "$want" || {
+      echo "dotfiles_parity lacks: ${want}" >&2
+      return 1
+    }
+  done
+}
+
 claude_runs() {
   claude --version
 }
@@ -117,9 +138,9 @@ guard_allows_and_blocks() {
   return 0
 }
 
-# The rows of the installer: repo|skill|pin|flag.
+# The rows of the table: repo|skill|pin|flag.
 skill_rows() {
-  sed -n "/<< 'ROWS'/,/^ROWS$/p" "$installer" | sed '1d;$d'
+  chezmoi data --format=json | jq -r '.claudeSkills[] | [.repo, .skill, .pin, .flag] | join("|")'
 }
 
 skills_are_installed_with_their_flags() {
@@ -129,7 +150,8 @@ skills_are_installed_with_their_flags() {
     return 1
   }
   bad=0
-  while IFS='|' read -r _ skill _ flag; do
+  while IFS='|' read -r repo skill pin flag; do
+    row="$repo|$skill|$pin|$flag"
     skill=${skill%%/*}
     file="$HOME/.claude/skills/${skill}/SKILL.md"
     if [ ! -f "$file" ]; then
@@ -137,6 +159,10 @@ skills_are_installed_with_their_flags() {
       bad=1
       continue
     fi
+    [ "$(cat "$HOME/.claude/skills/${skill}/.dotfiles-pin" 2> /dev/null)" = "$row" ] || {
+      echo "${skill} is not at the pin of the table" >&2
+      bad=1
+    }
     case "$flag" in
       model-only) want='user-invocable: false' ;;
       user-only) want='disable-model-invocation: true' ;;
@@ -152,10 +178,10 @@ ROWS
   return $bad
 }
 
-# The retired list of the installer; the job seeds some of them before the
-# install, so a prune that does nothing fails here.
+# The retired list of the table; the job seeds some of them before the install,
+# so a prune that does nothing fails here.
 removed_skills_are_absent() {
-  retired=$(sed -n "/<< 'RETIRED'/,/^RETIRED$/p" "$installer" | sed '1d;$d')
+  retired=$(chezmoi data --format=json | jq -r '.retiredSkills[]')
   [ "$(printf '%s\n' "$retired" | wc -l)" -ge 30 ] || {
     echo "the retired list is missing or short" >&2
     return 1
@@ -222,6 +248,8 @@ check "the prompt names the host only when IS_REMOTE is set" prompt_names_the_ho
 check "no ssh client config on a remote server" no_ssh_client_config
 check "chezmoi init still works with op installed and signed out" init_with_signed_out_op
 check "op reads its service-account token from the file, and only then" op_token_comes_from_its_file
+check "atuin's Claude hooks and MCP server are registered" atuin_is_wired_into_claude
+check "dotfiles_parity runs and lists every tool, skill, hook and MCP server" parity_lists_everything
 check "claude runs" claude_runs
 check "settings.json parses and runs both jj hooks" settings_list_the_hooks
 check "both hooks run on an empty event" hooks_run

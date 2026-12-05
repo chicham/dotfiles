@@ -26,7 +26,7 @@ setup() {
     --exclude-dir=.git --exclude-dir=.jj --exclude-dir=.workspaces \
     --exclude-dir=.claude --exclude-dir=tests --exclude=CHANGELOG.md \
     --exclude=CHANGELOG-fork.md --exclude=.review.org --exclude=.nvim-state.org \
-    --exclude=run_after_install-claude-skills.sh
+    --exclude=claude.yaml --exclude=ci.yml
   [ "$(printf '%s\n' "$output" | sed "s#^$REPO_ROOT/##")" = .chezmoi.toml.tmpl ]
 }
 

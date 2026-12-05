@@ -113,11 +113,14 @@ defaults() {
   # .chezmoitemplates/modulesOfferedBefore records the modules an old config
   # was shown, cmux included, and stays as it is. .chezmoiremove deletes the
   # zellij files of older installs; the fork's changelog and Rex config mention
-  # it. The review files at the root hold reviewers' notes, not sources.
+  # it. The review files at the root hold reviewers' notes, not sources. The
+  # skills table lists old skill names to remove, and ci.yml seeds them, as a
+  # server upgraded from the old setup holds them.
   run grep -rIliE 'zellij|cmux' "$REPO_ROOT" \
     --exclude-dir=.git --exclude-dir=.jj --exclude-dir=.workspaces --exclude-dir=tests \
     --exclude=CHANGELOG.md --exclude=modulesOfferedBefore \
-    --exclude=.review.org --exclude=.nvim-state.org
+    --exclude=.review.org --exclude=.nvim-state.org \
+    --exclude=claude.yaml --exclude=ci.yml
   [ "$(printf '%s\n' "$output" | sed "s#^$REPO_ROOT/##" | LC_ALL=C sort | tr '\n' ' ')" = ".chezmoi.toml.tmpl .chezmoiremove .chezmoitemplates/modules docs/CHANGELOG-fork.md dot_config/rex/init.lua " ]
   if grep -rqi zellij "$REPO_ROOT/.chezmoi.toml.tmpl" "$REPO_ROOT/.chezmoitemplates/modules"; then return 1; fi
 }

@@ -1,0 +1,34 @@
+# chezmoi:template:left-delimiter="# [[" right-delimiter="]] #"
+# dotfiles_parity lists what this machine has of what the rules, hooks and
+# skills name, one sorted line each, so two machines can be compared:
+#   diff (dotfiles_parity | psub) (rex -S SERVER run ... dotfiles_parity)
+# The tools come from .chezmoidata/claude.yaml; skills with the flag in their
+# frontmatter, hook commands and MCP servers come from the machine itself.
+
+function dotfiles_parity --description "List the tools, skills, hooks and MCP servers of this machine"
+    begin
+        # [[ range .parityTools ]] #
+        if command -q # [[ . ]] #
+            echo "tool # [[ . ]] # present"
+        else
+            echo "tool # [[ . ]] # MISSING"
+        end
+        # [[ end ]] #
+        for file in $HOME/.claude/skills/*/SKILL.md
+            set -l name (path basename (path dirname $file))
+            set -l flag both
+            if string match -q -- 'user-invocable: false' (sed -n '2,/^---$/p' $file)
+                set flag model-only
+            else if string match -q -- 'disable-model-invocation: true' (sed -n '2,/^---$/p' $file)
+                set flag user-only
+            end
+            echo "skill $name $flag"
+        end
+        if test -f $HOME/.claude/settings.json
+            jq -r '[.hooks[][].hooks[].command | split(" ")[0:3] | join(" ")] | .[] | "hook " + .' $HOME/.claude/settings.json
+        end
+        if test -f $HOME/.claude.json
+            jq -r '(.mcpServers // {}) | keys[] | "mcp " + .' $HOME/.claude.json
+        end
+    end | sort -u
+end
