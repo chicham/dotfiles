@@ -11,17 +11,17 @@
 #        out of the model's context) or none. A third-party repo cannot carry the
 #        flag, so the installer adds it to the installed copy.
 claudeSkills:
-  - {repo: chicham/skills, skill: jj, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: none}
-  - {repo: chicham/skills, skill: org, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: model-only}
-  - {repo: chicham/skills, skill: local-review, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: none}
-  - {repo: chicham/skills, skill: machine-learning, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: none}
-  - {repo: chicham/skills, skill: data, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: model-only}
-  - {repo: chicham/skills, skill: context-hygiene, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: model-only}
-  - {repo: chicham/skills, skill: experiment-methodology, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: model-only}
-  - {repo: chicham/skills, skill: scout, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: model-only}
-  - {repo: chicham/skills, skill: gh-issues, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: user-only}
-  - {repo: chicham/skills, skill: debug, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: user-only}
-  - {repo: chicham/skills, skill: youplot, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: user-only}
+  - {repo: chicham/skills, skill: jj, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: none}
+  - {repo: chicham/skills, skill: org, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: model-only}
+  - {repo: chicham/skills, skill: local-review, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: none}
+  - {repo: chicham/skills, skill: machine-learning, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: none}
+  - {repo: chicham/skills, skill: data, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: model-only}
+  - {repo: chicham/skills, skill: context-hygiene, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: model-only}
+  - {repo: chicham/skills, skill: experiment-methodology, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: model-only}
+  - {repo: chicham/skills, skill: scout, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: model-only}
+  - {repo: chicham/skills, skill: gh-issues, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: user-only}
+  - {repo: chicham/skills, skill: debug, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: user-only}
+  - {repo: chicham/skills, skill: youplot, pin: e2b0ee9d26c5b9b46233a568e185b6ef23dce430, flag: user-only}
   - {repo: tristanmanchester/agent-skills, skill: jax-development, pin: 2b11ad44d295d6af3687c6b062474a50493fe41e, flag: none}
   - {repo: j178/prek, skill: prek, pin: v0.5.10, flag: none}
   - {repo: wandb/skills, skill: wandb-primary, pin: 4ad6eb297aaa9c27367e91e78e3d7b686822ada5, flag: user-only}
