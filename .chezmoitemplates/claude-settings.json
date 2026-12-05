@@ -84,7 +84,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-reload.sh"
+            "command": "[ ! -f {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-reload.sh ] || bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-reload.sh"
           }
         ]
       }
@@ -94,7 +94,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-budget.sh",
+            "command": "[ ! -f {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-budget.sh ] || bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-budget.sh",
             "timeout": 5
           }
         ]
@@ -126,7 +126,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/scout-guard.sh"
+            "command": "[ ! -f {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/scout-guard.sh ] || bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/scout-guard.sh"
           }
         ]
       }
@@ -136,7 +136,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-snapshot.sh"
+            "command": "[ ! -f {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-snapshot.sh ] || bash {{ .chezmoi.homeDir }}/.claude/skills/context-hygiene/scripts/hook-snapshot.sh"
           }
         ]
       }
