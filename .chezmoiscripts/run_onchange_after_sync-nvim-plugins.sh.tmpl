@@ -6,6 +6,7 @@
 # startup. run_onchange_ reruns this only when the lockfile changes; a failure
 # never fails the apply, and the next change retries it.
 # lazy-lock.json sha256: {{ include "dot_config/nvim/lazy-lock.json" | sha256sum }}
+# provision.lua sha256: {{ include "dot_config/nvim/lua/custom/provision.lua" | sha256sum }}
 
 PATH="$HOME/.local/bin:$PATH"
 
@@ -22,6 +23,13 @@ cp "$lock" "$saved" 2> /dev/null || exit 0
 echo "Syncing nvim plugins to lazy-lock.json..."
 timeout 600 nvim --headless "+Lazy! restore" +qa > /dev/null 2>&1 \
   || echo "nvim plugin sync did not finish; run: nvim --headless '+Lazy! restore' +qa" >&2
+
+# The difftastic library and the treesitter parsers install themselves in the
+# background of an nvim start; wait for them once, so that the first `review`
+# does not die on "Still downloading".
+echo "Waiting for the nvim parsers and the difftastic library..."
+timeout 900 nvim --headless -c 'lua require("custom.provision").wait()' +qa > /dev/null 2>&1 \
+  || echo "nvim provisioning did not finish; it completes over the next nvim starts" >&2
 
 cp "$saved" "$lock"
 rm -f "$saved"
