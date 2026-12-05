@@ -73,4 +73,4 @@ retiredSkills:
 
 # Tools the rules, hooks and skills name. dotfiles_parity lists which of them
 # a machine has, so two machines can be compared with diff.
-parityTools: [atuin, bat, claude, direnv, eza, fd, fish, fzf, gh, git, jj, prek, rex, rg, sd, starship, uv, zoxide, ast-grep, colgrep, lazygit]
+parityTools: [atuin, bat, claude, direnv, eza, fd, fish, fzf, gh, git, jj, prek, rex, rg, sd, starship, uv, zoxide, ast-grep, colgrep, lazygit, tree-sitter]

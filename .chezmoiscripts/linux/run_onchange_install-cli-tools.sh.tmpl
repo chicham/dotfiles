@@ -34,6 +34,9 @@ install_tool() {
   case "$url" in
     *.zip) unzip -q -o "$archive" -d "$dir/x" || return 1 ;;
     *.tar.xz) tar -xJf "$archive" -C "$dir/x" || return 1 ;;
+    # a bare gzip of the one binary (tree-sitter), not a tarball
+    *.tar.gz | *.tgz) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
+    *.gz) gzip -dc "$archive" > "$dir/x/${bins%% *}" || return 1 ;;
     *) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
   esac
   for b in $bins; do
