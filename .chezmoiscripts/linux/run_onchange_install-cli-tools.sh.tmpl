@@ -1,0 +1,52 @@
+{{- if and (has "cli_extras" .modules) (eq .chezmoi.arch "amd64") -}}
+#!/bin/sh
+
+# Install the Linux release binaries listed in .chezmoidata/tools.yaml into
+# ~/.local/bin, without root. A tool already at its version is left alone, and
+# a failed download never fails the apply: the next apply retries it, because
+# run_onchange_ reruns only when this file changes, so a failure is reported
+# and the script exits 0 only after trying every tool.
+
+set -u
+
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+work=$(mktemp -d) || exit 0
+trap 'rm -rf "$work"' EXIT
+
+install_tool() {
+  name=$1 version=$2 url=$3 checksum=$4 bins=$5
+  if command -v "$name" > /dev/null 2>&1 && "$name" --version 2>&1 | grep -qF "$version"; then
+    return 0
+  fi
+  dir="$work/$name"
+  mkdir -p "$dir/x"
+  archive="$dir/archive"
+  curl -fsSL --retry 5 --retry-delay 2 -o "$archive" "$url" || return 1
+  if [ -n "$checksum" ]; then
+    want=$(curl -fsSL --retry 3 "$checksum" | awk '{print $1}') || return 1
+    got=$(sha256sum "$archive" | awk '{print $1}')
+    [ -n "$want" ] && [ "$want" = "$got" ] || { echo "checksum mismatch for $name" >&2; return 1; }
+  fi
+  case "$url" in
+    *.zip) unzip -q -o "$archive" -d "$dir/x" || return 1 ;;
+    *.tar.xz) tar -xJf "$archive" -C "$dir/x" || return 1 ;;
+    *) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
+  esac
+  for b in $bins; do
+    src=$(find "$dir/x" -type f -name "$b" | head -1)
+    [ -n "$src" ] || { echo "$b is not in the $name archive" >&2; return 1; }
+    install -m 755 "$src" "$BIN/$b" || return 1
+  done
+}
+
+failed=0
+{{ range .linuxTools -}}
+install_tool '{{ .name }}' '{{ .version }}' '{{ .url }}' '{{ get . "checksum" | default "" }}' '{{ join " " .bins }}' || {
+  echo "Could not install {{ .name }} {{ .version }}; it is retried when this script changes." >&2
+  failed=1
+}
+{{ end -}}
+[ "$failed" = 0 ] || echo "Some tools were not installed; run 'chezmoi apply' after fixing the cause." >&2
+exit 0
+{{- end }}

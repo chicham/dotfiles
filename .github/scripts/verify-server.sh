@@ -83,6 +83,15 @@ atuin_is_wired_into_claude() {
   jq -e '.mcpServers.atuin.args == ["mcp"]' "$HOME/.claude.json" > /dev/null
 }
 
+release_tools_run() {
+  chezmoi data --format=json | jq -r '.linuxTools[] | [.name, .version] | @tsv' | while IFS="$(printf '\t')" read -r name version; do
+    "$HOME/.local/bin/$name" --version 2>&1 | grep -qF "$version" || {
+      echo "$name is not at $version" >&2
+      exit 1
+    }
+  done
+}
+
 parity_lists_everything() {
   out=$(fish -c dotfiles_parity) || return 1
   for want in "tool jj present" "tool claude present" "skill jj both" "skill org model-only" "mcp atuin"; do
@@ -249,6 +258,7 @@ check "no ssh client config on a remote server" no_ssh_client_config
 check "chezmoi init still works with op installed and signed out" init_with_signed_out_op
 check "op reads its service-account token from the file, and only then" op_token_comes_from_its_file
 check "atuin's Claude hooks and MCP server are registered" atuin_is_wired_into_claude
+check "the release tools of the table run at their version" release_tools_run
 check "dotfiles_parity runs and lists every tool, skill, hook and MCP server" parity_lists_everything
 check "claude runs" claude_runs
 check "settings.json parses and runs both jj hooks" settings_list_the_hooks

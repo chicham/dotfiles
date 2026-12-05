@@ -1,0 +1,24 @@
+# Command-line tools a Linux machine gets as release binaries, because Homebrew
+# installs them on macOS only. Each row is installed to ~/.local/bin by
+# .chezmoiscripts/linux/run_onchange_install-cli-tools.sh.tmpl, so a version
+# change here reinstalls it. `bins` are the executables to take from the archive.
+# `checksum` is a URL of a published SHA-256 file; the tools whose releases
+# publish none are verified by the TLS download from GitHub only.
+linuxTools:
+  - name: sd
+    version: 1.0.0
+    url: https://github.com/chmln/sd/releases/download/v1.0.0/sd-v1.0.0-x86_64-unknown-linux-gnu.tar.gz
+    bins: [sd]
+  - name: ast-grep
+    version: 0.45.3
+    url: https://github.com/ast-grep/ast-grep/releases/download/0.45.3/app-x86_64-unknown-linux-gnu.zip
+    bins: [ast-grep, sg]
+  - name: colgrep
+    version: 1.8.5
+    url: https://github.com/lightonai/next-plaid/releases/download/v1.8.5/colgrep-x86_64-unknown-linux-gnu.tar.xz
+    checksum: https://github.com/lightonai/next-plaid/releases/download/v1.8.5/colgrep-x86_64-unknown-linux-gnu.tar.xz.sha256
+    bins: [colgrep]
+  - name: op
+    version: 2.42.0
+    url: https://cache.agilebits.com/dist/1P/op2/pkg/v2.42.0/op_linux_amd64_v2.42.0.zip
+    bins: [op]
