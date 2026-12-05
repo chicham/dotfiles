@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# PostToolUse(Bash): after a jj command that can move an arm tip, in a repo with a `wip` bookmark:
+#   1. remember the workspace for this session (read by jj-stop-check.sh),
+#   2. rebuild wip (__jj_wip_refresh: no-op without wip, never fails),
+#   3. report graph invariant breaks to Claude as additionalContext.
+# Never fails the tool call.
+set -u
+input=$(cat)
+cmd=$(jq -r '.tool_input.command // empty' <<< "$input")
+session=$(jq -r '.session_id // "unknown"' <<< "$input")
+[[ -n $cmd ]] || exit 0
+
+subs='describe|desc|commit|ci|squash|abandon|rebase|split|absorb|restore|sync|land|pull|edit|duplicate|parallelize|metaedit|fix|automerge'
+match=$(grep -oE "jj[[:space:]]+(--?[a-zA-Z-]+[[:space:]]+)*-R[[:space:]]+[^[:space:];|&]+[[:space:]]+(--?[a-zA-Z-]+[[:space:]]+)*($subs)([[:space:]]|\$)" <<< "$cmd" | head -n1)
+[[ -n $match ]] || exit 0
+ws=$(sed -E 's/.*-R[[:space:]]+([^[:space:]]+).*/\1/' <<< "$match")
+ws=${ws%\"}
+ws=${ws#\"}
+ws=${ws%\'}
+ws=${ws#\'}
+[[ -d $ws/.jj ]] || exit 0
+
+jj() { command jj -R "$ws" --no-pager --ignore-working-copy "$@"; }
+[[ -n $(jj log --no-graph -r 'present(wip)' -T commit_id 2> /dev/null) ]] || exit 0
+
+# Only a workspace under .workspaces/ is an agent's own arm; the repo root is read-only.
+if [[ $ws == */.workspaces/* ]]; then
+  state=${XDG_STATE_HOME:-$HOME/.local/state}/claude-jj
+  mkdir -p "$state" && printf '%s\n' "$ws" > "$state/$session"
+fi
+
+refresh=$(JJ_WORKSPACE_ROOT=$ws {{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/fish{{ else }}{{ .chezmoi.homeDir }}/.local/bin/fish{{ end }} -c __jj_wip_refresh 2>&1)
+
+problems=()
+conf=$(jj log --no-graph -r 'conflicts() & mutable() ~ wip_area()' -T 'change_id.short() ++ " "' 2> /dev/null)
+[[ -n $conf ]] && problems+=("conflicted arm commits: $conf")
+div=$(jj log --no-graph -r 'divergent()' -T 'change_id.short() ++ " "' 2> /dev/null)
+[[ -n $div ]] && problems+=("divergent commits: $div")
+bm=$(jj bookmark list --conflicted -T 'name ++ " "' 2> /dev/null)
+[[ -n $bm ]] && problems+=("conflicted bookmarks: $bm")
+viol=$(jj log --no-graph -r 'mm_wip_violations()' -T 'change_id.short() ++ " "' 2> /dev/null)
+[[ -n $viol ]] && problems+=("wip not rebuilt, still violates mm_wip_violations(): $viol")
+[[ -n $refresh ]] && problems+=("jj wip output: $refresh")
+
+((${#problems[@]})) || exit 0
+msg="jj graph check after \`$match\`: $(printf '%s; ' "${problems[@]}")Fix these per the /jj skill before continuing."
+jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $m}}'
+exit 0

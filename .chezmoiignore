@@ -98,6 +98,7 @@ Library/LaunchAgents/**
 {{ end }}
 {{ if not (has "claude_code" $modules) }}
 .chezmoiscripts/install-claude-code.sh
+.chezmoiscripts/install-claude-skills.sh
 {{ end }}
 {{ if not (has "pi" $modules) }}
 .chezmoiscripts/install-pi.sh
