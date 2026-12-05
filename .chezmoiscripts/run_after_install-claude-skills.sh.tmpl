@@ -79,9 +79,13 @@ ROWS
 # skill added by hand is never touched.
 while read -r old; do
   [ -n "$old" ] || continue
-  [ -d "$skills_dir/$old" ] && rm -rf "${skills_dir:?}/$old"
+  if [ -d "$skills_dir/$old" ]; then
+    rm -rf "${skills_dir:?}/$old"
+  fi
 done << 'RETIRED'
 {{ range .retiredSkills -}}
 {{ . }}
 {{ end -}}
 RETIRED
+
+exit 0
