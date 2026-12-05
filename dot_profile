@@ -1,3 +1,6 @@
+# Machine-specific settings (not in the dotfiles) live in ~/.profile.local.
+[ -f "$HOME/.profile.local" ] && . "$HOME/.profile.local"
+
 export BAT_CONFIG_DIR="$HOME/.config/bat"
 
 # Only start fish in interactive shells

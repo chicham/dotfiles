@@ -1,3 +1,7 @@
+# Machine-specific settings (not in the dotfiles) live in ~/.bashrc.local, read
+# first so they apply to non-interactive shells too, such as an agent's Bash tool.
+[ -f "$HOME/.bashrc.local" ] && . "$HOME/.bashrc.local"
+
 alias vim='nvim'
 # Block conda/miniconda/anaconda installation attempts
 conda() {

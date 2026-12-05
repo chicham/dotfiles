@@ -37,3 +37,12 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   grep -qxF 'detect_env_vars = ["IS_REMOTE"]' "$REPO_ROOT/dot_config/starship.toml"
   grep -qxF 'ssh_only = false' "$REPO_ROOT/dot_config/starship.toml"
 }
+
+@test "~/.bashrc.local is read by a non-interactive shell, ~/.profile.local by a login shell" {
+  printf 'export FROM_LOCAL=bashrc\n' > "$H/.bashrc.local"
+  printf 'export FROM_PROFILE_LOCAL=profile\n' > "$H/.profile.local"
+  run env -i HOME="$H" PATH="$PATH" bash --norc -c ". '$REPO_ROOT/dot_bashrc'; echo \$FROM_LOCAL"
+  [ "$output" = bashrc ]
+  run env -i HOME="$H" PATH="$PATH" bash --norc -c ". '$REPO_ROOT/dot_profile'; echo \$FROM_PROFILE_LOCAL"
+  [ "$output" = profile ]
+}
