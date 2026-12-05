@@ -82,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "fish -c jj-megamerge-guard"
+            "command": "{{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/fish{{ else }}{{ .chezmoi.homeDir }}/.local/bin/fish{{ end }} -c jj-megamerge-guard"
           }
         ]
       },
