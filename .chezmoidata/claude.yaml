@@ -23,14 +23,10 @@ claudeSkills:
   - {repo: chicham/skills, skill: debug, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: user-only}
   - {repo: chicham/skills, skill: youplot, pin: 88dd140193e6b1c721a0bc972ed3b3ed2cb6475b, flag: user-only}
   - {repo: tristanmanchester/agent-skills, skill: jax-development, pin: 2b11ad44d295d6af3687c6b062474a50493fe41e, flag: none}
-  - {repo: oaustegard/claude-skills, skill: gating/SKILL.md, pin: flowing-v1.6.0, flag: model-only}
   - {repo: j178/prek, skill: prek, pin: v0.5.10, flag: none}
-  - {repo: code-yeongyu/lazycodex, skill: ast-grep, pin: v5.1.70, flag: user-only}
   - {repo: wandb/skills, skill: wandb-primary, pin: 4ad6eb297aaa9c27367e91e78e3d7b686822ada5, flag: user-only}
   - {repo: duckdb/duckdb-skills, skill: duckdb-docs, pin: 44dfbbb414e54187964a2212eae28495f6ae21d9, flag: user-only}
-  - {repo: mohitagw15856/pm-claude-skills, skill: architecture-decision-record, pin: v84.0.0, flag: user-only}
   - {repo: anthropics/claude-plugins-official, skill: claude-md-improver, pin: 0222014ee4c005916dd3662a736fa3d0409b89ab, flag: user-only}
-  - {repo: Master-cai/Research-Paper-Writing-Skills, skill: research-paper-writing, pin: 77e7c2c1ba06f7d71844873147665437a03aac1b, flag: user-only}
 
 # Skills a machine may still hold from an earlier setup (the old agent_skills
 # module of the upstream dotfiles, and skills dropped from the table above).

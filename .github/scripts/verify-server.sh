@@ -145,8 +145,8 @@ skill_rows() {
 
 skills_are_installed_with_their_flags() {
   rows=$(skill_rows)
-  [ "$(printf '%s\n' "$rows" | wc -l)" -ge 20 ] || {
-    echo "fewer than 20 skills in the installer" >&2
+  [ "$(printf '%s\n' "$rows" | wc -l)" -ge 16 ] || {
+    echo "fewer than 16 skills in the installer" >&2
     return 1
   }
   bad=0
