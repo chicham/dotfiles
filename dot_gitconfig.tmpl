@@ -69,7 +69,9 @@
     # Set default branch name to main
     defaultBranch = main
     # Use custom template with prek hook
-    templateDir = ~/.git_template
+    # Absolute: prek compares this raw value with the folder it wrote, and
+    # fails on an unexpanded ~.
+    templateDir = # [[ .chezmoi.homeDir ]] #/.git_template
 
 [pull]
     # Rebase by default when pulling
