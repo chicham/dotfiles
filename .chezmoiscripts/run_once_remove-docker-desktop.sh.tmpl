@@ -269,7 +269,16 @@ if command -v docker-desktop > /dev/null 2>&1; then
   # The VM writes to ~/.docker/desktop while it runs.
   systemctl --user stop docker-desktop > /dev/null 2>&1 || true
   # The steps of docs.docker.com/desktop/uninstall: purge also drops its
-  # systemd files.
+  # systemd files. They need root. Without a passwordless sudo or a terminal to
+  # ask for a password, sudo is replaced by a refusal here, so each step is
+  # reported as blocked below instead of waiting for a password nobody gives.
+  if [ "$(uname)" = Linux ] && [ "$(id -u)" -ne 0 ] && ! { command -v sudo > /dev/null 2>&1 && { sudo -n true 2> /dev/null || [ -t 0 ]; }; }; then
+    echo "Docker Desktop is installed and its removal needs sudo, which is not available here: those steps are skipped." >&2
+    sudo() {
+      echo "skipped, needs sudo: $*" >&2
+      return 1
+    }
+  fi
   if command -v apt-get > /dev/null 2>&1 && dpkg -s docker-desktop > /dev/null 2>&1; then
     echo "Removing docker-desktop via apt (sudo required)..."
     sudo apt-get purge -y docker-desktop || BLOCKING="$BLOCKING

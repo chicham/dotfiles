@@ -33,3 +33,19 @@ setup() {
   seed_chezmoi_config "$H" '{"modules":[]}'
   ! chezmoi_managed "$H" | grep -F 'offer-default-shell'
 }
+
+@test "on Linux the offer never calls sudo or chsh and says why" {
+  H=$(mk_fake_home)
+  stubs="$BATS_TEST_TMPDIR/bin"
+  mkdir -p "$stubs"
+  for tool in sudo chsh; do
+    printf '#!/bin/sh\necho "%s called" >> "%s/calls"\n' "$tool" "$BATS_TEST_TMPDIR" > "$stubs/$tool"
+    chmod +x "$stubs/$tool"
+  done
+  printf '#!/bin/sh\n' > "$stubs/fish"
+  chmod +x "$stubs/fish"
+  run env HOME="$H" SHELL=/bin/bash PATH="$stubs:$PATH" ARTEFILES_OS=Linux ARTEFILES_YES=1 sh "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"fish starts from ~/.bashrc"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/calls" ]
+}

@@ -20,6 +20,8 @@ set -eu
 
 tty_dev="${ARTEFILES_TTY:-/dev/tty}"
 shells_file="${ARTEFILES_SHELLS_FILE:-/etc/shells}"
+# ARTEFILES_OS only exists so tests can run the macOS path on Linux.
+os="${ARTEFILES_OS:-$(uname)}"
 
 fish_path=""
 for candidate in fish "${HOME}/.local/bin/fish"; do
@@ -33,6 +35,14 @@ done
 case "$(basename "${SHELL:-}")" in
   fish) exit 0 ;;
 esac
+
+# Linux needs no root for this: the managed ~/.bashrc starts fish for an
+# interactive terminal, so the login shell stays as it is and /etc/shells and
+# chsh, which need sudo, are never touched.
+if [ "$os" = "Linux" ]; then
+  echo "fish starts from ~/.bashrc on Linux; the login shell is not changed (that would need sudo)." >&2
+  exit 0
+fi
 
 print_manual() {
   cat >&2 << MANUAL
@@ -73,7 +83,7 @@ case "$answer" in
 esac
 
 # A closed admin window makes the sudo below fail; say where to look.
-if [ "$(uname)" = "Darwin" ] && ! sudo -n true 2> /dev/null && (: < "$tty_dev") 2> /dev/null; then
+if [ "$os" = "Darwin" ] && ! sudo -n true 2> /dev/null && (: < "$tty_dev") 2> /dev/null; then
   # git is not called before the Command Line Tools exist: the macOS stub would
   # open an installer dialog.
   shell_email=""
