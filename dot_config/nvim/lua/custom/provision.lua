@@ -24,7 +24,7 @@ local function difftastic()
   end, 500)
 end
 
--- Block until no new parser has appeared for `quiet` seconds.
+-- Block until no new parser has appeared for `quiet` seconds (10 minutes at most).
 local function parsers(quiet)
   local has, ts = pcall(require, "nvim-treesitter")
   if not has then
@@ -41,7 +41,9 @@ end
 
 function M.wait()
   difftastic()
-  parsers(20)
+  -- A slow parser (latex generates its grammar first) shows no new entry for
+  -- longer than 20 s, so the quiet window is a minute.
+  parsers(60)
 end
 
 return M
