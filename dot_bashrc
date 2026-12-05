@@ -14,3 +14,9 @@ mamba() { conda; }
 # Added by Antigravity CLI installer
 export PATH="$HOME/.local/bin:$PATH"
 export BAT_CONFIG_DIR="$HOME/.config/bat"
+
+# Auto-start fish for interactive sessions. start-fish exists only where
+# run_onchange_z-install-fish installed it (Linux); elsewhere this does nothing.
+if [ -t 1 ] && [ -x "$HOME/.local/bin/start-fish" ]; then
+  exec "$HOME/.local/bin/start-fish"
+fi

@@ -62,12 +62,13 @@ mkdir -p "${HOME}/.local"
 mv google-cloud-sdk "$INSTALL_DIR"
 
 # Run installation script with appropriate flags
-# Note: We handle PATH updates in our Fish config
+# Note: We handle PATH updates in our Fish config. Neither flag may edit
+# ~/.bashrc: chezmoi manages it, and an edit makes it differ from the source.
 echo "Running installation script..."
 "$INSTALL_DIR/install.sh" \
   --quiet \
   --usage-reporting=false \
-  --command-completion=true \
+  --command-completion=false \
   --path-update=false \
   --additional-components=gke-gcloud-auth-plugin
 

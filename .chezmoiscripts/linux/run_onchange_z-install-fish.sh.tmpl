@@ -24,8 +24,9 @@ exec "${LOCAL_FISH}" "\$@"
 EOF
 chmod +x "${WRAPPER_SCRIPT}"
 
-# Add to shell config to auto-start fish for interactive shells
-for RC_FILE in "${HOME}/.bashrc" "${HOME}/.zshrc"; do
+# Add to shell config to auto-start fish for interactive shells. ~/.bashrc is
+# managed by chezmoi and carries the same block itself.
+for RC_FILE in "${HOME}/.zshrc"; do
   if [ -f "${RC_FILE}" ] && ! grep -q "start-fish" "${RC_FILE}"; then
     {
       echo ""
