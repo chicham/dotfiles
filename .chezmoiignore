@@ -69,6 +69,7 @@ Library/LaunchAgents/**
 # Nothing under ~/.ssh: a server keeps its own client config and keys, and an
 # apply must never replace a file that lets the user back in.
 .ssh
+.ssh/config
 .ssh/**
 {{ end }}
 
