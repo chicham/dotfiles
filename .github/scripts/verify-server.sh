@@ -43,6 +43,20 @@ no_ssh_client_config() {
   [ ! -e "$HOME/.ssh/config" ]
 }
 
+# A server has op installed and no 1Password account: init reads the signing key
+# with it and must carry on with an empty key.
+init_with_signed_out_op() {
+  command -v op > /dev/null 2>&1 || {
+    echo "op is not installed, so the signed-out case is not exercised" >&2
+    return 1
+  }
+  ! op whoami > /dev/null 2>&1 || {
+    echo "op is signed in here, so the signed-out case is not exercised" >&2
+    return 1
+  }
+  chezmoi init --promptDefaults > /dev/null
+}
+
 claude_runs() {
   claude --version
 }
@@ -135,6 +149,7 @@ removed_skills_are_absent() {
 check "the answers are the server replica's: remote and claude_code" answers_are_the_replica
 check "the prompt names the host only when IS_REMOTE is set" prompt_names_the_host
 check "no ssh client config on a remote server" no_ssh_client_config
+check "chezmoi init still works with op installed and signed out" init_with_signed_out_op
 check "claude runs" claude_runs
 check "settings.json parses and runs both jj hooks" settings_list_the_hooks
 check "both hooks run on an empty event" hooks_run
