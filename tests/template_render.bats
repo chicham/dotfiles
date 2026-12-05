@@ -55,6 +55,8 @@ _TEMPLATE_KEYWORD_RE='([-#/]+[[:space:]])?(\{\{|\[\[)[[:space:]-]*(if|else|end|r
     case "$rel" in
       .git/* | .workspaces/* | tests/* | CHEATSHEET.md | README.md | CHANGELOG.md | CLAUDE.md | .claude/* | .chezmoiignore | .chezmoiremove | .chezmoitemplates/*) continue ;;
     esac
+    # A modify_ script marked chezmoi:modify-template is a template by its marker.
+    grep -q 'chezmoi:modify-template' "$f" 2> /dev/null && continue
     # Skip binary-encoded files
     file --mime-encoding "$f" 2> /dev/null | grep -q binary && continue
     if grep -qE "$_TEMPLATE_KEYWORD_RE" "$f" 2> /dev/null; then

@@ -25,7 +25,13 @@ email = # [[ promptStringOnce . "email" (printf "Email (default: %s, press enter
 # A remote server (e.g. reached through Rex) installs conf.d/remote.fish, which sets
 # IS_REMOTE so the prompt shows the hostname. Rex shells are not ssh shells, so
 # starship's ssh_only check alone would never fire there.
-remote = # [[ promptBoolOnce . "remote" "Is this a remote server, reached through Rex or ssh" false ]] #
+# The prompt needs a terminal; without one (CI, scripted re-inits) the stored
+# answer is kept, else false. install.sh passes --promptDefaults in that case too.
+# [[ $remote := get . "remote" | default false ]] #
+# [[ if stdinIsATTY ]] #
+# [[   $remote = promptBoolOnce . "remote" "Is this a remote server, reached through Rex or ssh" false ]] #
+# [[ end ]] #
+remote = # [[ $remote ]] #
 # Set the desired credential helper.
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"

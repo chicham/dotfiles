@@ -43,8 +43,12 @@ source_files() {
 }
 
 # candidates — the plain files and every rendered one.
+# Files in .chezmoitemplates and modify_ templates (chezmoi:modify-template) are
+# templates without the .tmpl suffix: chezmoi renders them, so only their output
+# has to parse.
 candidates() {
-  source_files -not -name '*.tmpl'
+  source_files -not -name '*.tmpl' -not -path '*/.chezmoitemplates/*' \
+    | while IFS= read -r f; do grep -q 'chezmoi:modify-template' "$f" || printf '%s\n' "$f"; done
   find "$RENDERED" -type f -size +0
 }
 
