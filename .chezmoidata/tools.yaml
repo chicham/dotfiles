@@ -2,16 +2,21 @@
 # installs them on macOS only. Each row is installed to ~/.local/bin by
 # .chezmoiscripts/linux/run_onchange_install-cli-tools.sh.tmpl, so a version
 # change here reinstalls it. `bins` are the executables to take from the archive.
-# `checksum` is a URL of a published SHA-256 file; the tools whose releases
-# publish none are verified by the TLS download from GitHub only.
+# Every row is verified: `checksum` is a URL of a SHA-256 file the release
+# publishes; `sha256` pins the hash of the download for the releases that
+# publish none, so a re-pointed tag or a swapped asset fails the install. A
+# version bump changes the url and the pin together (tests/linux_tools.bats
+# fails a row that has neither).
 linuxTools:
   - name: sd
     version: 1.0.0
     url: https://github.com/chmln/sd/releases/download/v1.0.0/sd-v1.0.0-x86_64-unknown-linux-gnu.tar.gz
+    sha256: 297202d8cc09cb65c9d7afdfc3f23146371d0c7d7d3448cecab11685d47c709a
     bins: [sd]
   - name: ast-grep
     version: 0.45.3
     url: https://github.com/ast-grep/ast-grep/releases/download/0.45.3/app-x86_64-unknown-linux-gnu.zip
+    sha256: f8ac830881339d1edee6b2652f54798c0f4da5a827f2db38a08ee31117783ce8
     bins: [ast-grep, sg]
   - name: colgrep
     version: 1.8.5
@@ -21,39 +26,48 @@ linuxTools:
   - name: tree-sitter
     version: 0.25.6
     url: https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.6/tree-sitter-linux-x64.gz
+    sha256: c300ea9f2ca368186ce1308793aaad650c3f6db78225257cbb5be961aeff4038
     bins: [tree-sitter]
   - name: hexyl
     version: 0.17.0
     url: https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-unknown-linux-musl.tar.gz
+    sha256: 82b374b800cc965f4116b9d5d6a50394945170d4f65b9ef6ced3b82b014de8a6
     bins: [hexyl]
   - name: fx
     version: 40.0.2
     url: https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64
+    sha256: 1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8
     bins: [fx]
   - name: lnav
     version: 0.14.1
     url: https://github.com/tstack/lnav/releases/download/v0.14.1/lnav-0.14.1-linux-musl-x86_64.zip
+    sha256: ec1750f0a6962eed6bb85ad4249457894f190e961277c56d69c47eecce9e705e
     bins: [lnav]
   - name: mcat
     version: 0.6.9
     url: https://github.com/Skardyy/mcat/releases/download/v0.6.9/mcat-v0.6.9-x86_64-unknown-linux-musl.tar.xz
+    checksum: https://github.com/Skardyy/mcat/releases/download/v0.6.9/mcat-v0.6.9-x86_64-unknown-linux-musl.tar.xz.sha256
     bins: [mcat]
   - name: ouch
     version: 0.8.3
     url: https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-x86_64-unknown-linux-musl.tar.gz
+    sha256: eaab9b997a823f584557ac5f85205105ae577a4c4fbd23926b686469cfa19881
     bins: [ouch]
   - name: yq
     version: 4.54.3
     url: https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+    sha256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
     bins: [yq]
   - name: pandoc
     version: 3.14
     url: https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz
+    sha256: c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8
     bins: [pandoc]
   # remoteOnly: a workstation renders ~/.ssh/config with onepasswordRead as soon
   # as op is installed, so op is upgraded here only where ~/.ssh is not managed.
   - name: op
     version: 2.42.0
     url: https://cache.agilebits.com/dist/1P/op2/pkg/v2.42.0/op_linux_amd64_v2.42.0.zip
+    sha256: 261fe3844a43e7e83a3d85e8a9f36411729436a1d3add1dc7dd46cbbceebe9e5
     bins: [op]
     remoteOnly: true

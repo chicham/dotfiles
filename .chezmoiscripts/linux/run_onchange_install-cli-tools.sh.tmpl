@@ -18,7 +18,7 @@ trap 'rm -rf "$work"' EXIT
 
 # shellcheck disable=SC2329 # the calls below exist only with the cli_extras module
 install_tool() {
-  name=$1 version=$2 url=$3 checksum=$4 bins=$5
+  name=$1 version=$2 url=$3 checksum=$4 bins=$5 pin=$6
   # The copy this script installs, not any on PATH: a system package of the same
   # version (a CI runner ships yq) must not keep ~/.local/bin without the tool.
   if [ -x "$BIN/$name" ] && "$BIN/$name" --version 2>&1 | grep -qF "$version"; then
@@ -33,11 +33,16 @@ install_tool() {
     got=$(sha256sum "$archive" | awk '{print $1}')
     [ -n "$want" ] && [ "$want" = "$got" ] || { echo "checksum mismatch for $name" >&2; return 1; }
   fi
+  # The hash pinned in the table, for a release that publishes none.
+  if [ -n "$pin" ]; then
+    got=$(sha256sum "$archive" | awk '{print $1}')
+    [ "$pin" = "$got" ] || { echo "pinned sha256 mismatch for $name: got $got" >&2; return 1; }
+  fi
   case "$url" in
     *.zip) unzip -q -o "$archive" -d "$dir/x" || return 1 ;;
     *.tar.xz) tar -xJf "$archive" -C "$dir/x" || return 1 ;;
-    # a bare gzip of the one binary (tree-sitter), not a tarball
     *.tar.gz | *.tgz) tar -xzf "$archive" -C "$dir/x" || return 1 ;;
+    # a bare gzip of the one binary (tree-sitter), not a tarball
     *.gz) gzip -dc "$archive" > "$dir/x/${bins%% *}" || return 1 ;;
     # a release that is the executable itself, not an archive (fx)
     *) cp "$archive" "$dir/x/${bins%% *}" || return 1 ;;
@@ -52,7 +57,7 @@ install_tool() {
 failed=0
 {{ if has "cli_extras" .modules }}{{ range .linuxTools -}}
 {{ if or (not (get . "remoteOnly")) (get $ "remote") -}}
-install_tool '{{ .name }}' '{{ .version }}' '{{ .url }}' '{{ get . "checksum" | default "" }}' '{{ join " " .bins }}' || {
+install_tool '{{ .name }}' '{{ .version }}' '{{ .url }}' '{{ get . "checksum" | default "" }}' '{{ join " " .bins }}' '{{ get . "sha256" | default "" }}' || {
   echo "Could not install {{ .name }} {{ .version }}; it is retried when this script changes." >&2
   failed=1
 }
