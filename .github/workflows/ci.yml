@@ -16,6 +16,10 @@ name: ci
 # - ci-ok sums up every tier and is the one check the merge queue requires.
 
 on:
+  # main is also pushed to directly (no pull request), so a push runs the
+  # full install check like a manual run does.
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
