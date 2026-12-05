@@ -84,3 +84,50 @@ mohitagw15856/pm-claude-skills|architecture-decision-record|v84.0.0|user-only
 anthropics/claude-plugins-official|claude-md-improver|-|user-only
 Master-cai/Research-Paper-Writing-Skills|research-paper-writing|-|user-only
 ROWS
+
+# Skills a machine may still hold from an earlier setup: the old agent_skills
+# module of the upstream dotfiles, and skills dropped from the table above. They
+# are removed by name, so a skill the user adds by hand is never touched. Not
+# listed: artitrack, which has no source here and stays where it is.
+while read -r old; do
+  [ -n "$old" ] || continue
+  [ -d "$skills_dir/$old" ] && rm -rf "${skills_dir:?}/$old"
+done << 'RETIRED'
+agentic-eval
+artefiles
+bigquery-pipeline-audit
+build-review-interface
+codebase-memory-mcp
+code-review-and-quality
+colgrep
+context-map
+conventional-commit
+create-implementation-plan
+create-readme
+debugging-and-error-recovery
+documentation-and-adrs
+error-analysis
+eval-audit
+eval-driven-dev
+evaluate-rag
+generate-synthetic-data
+git-workflow-and-versioning
+global-rules
+hf-cli
+huggingface-papers
+metrics-store
+planning-and-task-breakdown
+pr-dashboard
+pytest-coverage
+security-and-hardening
+skill-creator
+sql-code-review
+synced
+template
+terminal-browser
+test-driven-development
+tuicr
+validate-evaluator
+write-judge-prompt
+zellij
+RETIRED

@@ -261,8 +261,9 @@ jobs:
     if: >-
       !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.install == 'true')
     name: install (server replica, ubuntu)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The release the server runs, not whatever ubuntu-latest points to.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       # chicham/skills is private: SKILLS_READ_TOKEN is a read-only token for it
       # (public repos need no scope). Without it the job still runs and the
@@ -284,17 +285,48 @@ jobs:
         run: |
           # shellcheck disable=SC2016 # the pattern matches a literal `$choices`
           offered="[$(sed -nE 's/^# \[\[ \$choices = append \$choices "([a-z_]+) \|.*/"\1"/p' .chezmoi.toml.tmpl | paste -sd, -)]"
-          modules='"editor","git_advanced","atuin","python_dev","gcloud","containers","aerospace","onepassword","shell_tools","cli_extras","rust","prek","review","claude_code"'
+          modules='"editor","git_advanced","atuin","python_dev","gcloud","containers","aerospace","onepassword","shell_tools","cli_extras","rust","prek","review","claude_code","terminal","multiplexer","agent_skills"'
           mkdir -p "$HOME/.config/chezmoi"
           printf '[data]\n  modulesVersion = %s\n  modules = [%s]\n  modulesOffered = %s\n  remote = true\n' \
             "$(cat .chezmoitemplates/modulesVersion)" "$modules" "$offered" > "$HOME/.config/chezmoi/chezmoi.toml"
           cat "$HOME/.config/chezmoi/chezmoi.toml"
+
+      # Obelix is an upgrade, not a fresh machine: it holds skills of the old
+      # agent_skills module and a settings.json with the user's own key and hook.
+      # The job starts from the same state, so the prune and the merge are tested.
+      - name: seed the state of a machine being upgraded
+        run: |
+          for skill in zellij metrics-store global-rules error-analysis eval-audit tuicr; do
+            mkdir -p "$HOME/.claude/skills/$skill"
+            printf -- '---\nname: %s\n---\n' "$skill" > "$HOME/.claude/skills/$skill/SKILL.md"
+          done
+          mkdir -p "$HOME/.claude"
+          printf '%s\n' '{"seededKey":"kept","hooks":{"Stop":[{"hooks":[{"type":"command","command":"/home/seeded-user-hook"}]}]}}' > "$HOME/.claude/settings.json"
+
+      # A server user has no passwordless sudo: a script that needs it must skip
+      # cleanly instead of stalling on a password prompt.
+      - name: take away passwordless sudo
+        run: |
+          printf '#!/bin/sh\necho "sudo: a password is required" >&2\nexit 1\n' | sudo tee /usr/local/bin/sudo > /dev/null
+          /usr/bin/sudo chmod +x /usr/local/bin/sudo
+          /usr/bin/sudo mv /usr/bin/sudo /usr/bin/sudo.real
+          if sudo -n true 2> /dev/null; then exit 1; fi
 
       - name: install from the checkout
         run: sh ./install.sh
 
       - name: verify the install
         run: sh .github/scripts/verify-install.sh "${{ github.sha }}"
+
+      # The deploy command run again must change nothing.
+      - name: install again, and nothing changes
+        run: |
+          sh ./install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          if [ -n "$(chezmoi status --exclude=scripts,externals)" ]; then
+            chezmoi status --exclude=scripts,externals >&2
+            exit 1
+          fi
 
       - name: dotfiles_doctor finds no problem
         run: |

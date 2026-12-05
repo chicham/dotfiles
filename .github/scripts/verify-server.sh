@@ -152,13 +152,69 @@ ROWS
   return $bad
 }
 
+# The retired list of the installer; the job seeds some of them before the
+# install, so a prune that does nothing fails here.
 removed_skills_are_absent() {
-  for skill in metrics-store global-rules error-analysis eval-audit evaluate-rag huggingface-papers pr-dashboard; do
-    [ ! -e "$HOME/.claude/skills/${skill}" ] || {
-      echo "${skill} should not be installed" >&2
-      return 1
-    }
+  retired=$(sed -n "/<< 'RETIRED'/,/^RETIRED$/p" "$installer" | sed '1d;$d')
+  [ "$(printf '%s\n' "$retired" | wc -l)" -ge 30 ] || {
+    echo "the retired list is missing or short" >&2
+    return 1
+  }
+  bad=0
+  for skill in $retired; do
+    if [ -e "$HOME/.claude/skills/${skill}" ]; then
+      echo "${skill} should have been removed" >&2
+      bad=1
+    fi
   done
+  return $bad
+}
+
+# The seeded settings.json held a key and a hook of the user's own: the merge
+# keeps both next to the managed ones.
+settings_merge_kept_the_users_keys() {
+  jq -e '.seededKey == "kept"' "$HOME/.claude/settings.json" > /dev/null || {
+    echo "a key of the existing settings.json was lost" >&2
+    return 1
+  }
+  jq -e '[.hooks[][].hooks[].command] | any(contains("seeded-user-hook"))' "$HOME/.claude/settings.json" > /dev/null || {
+    echo "a hook of the existing settings.json was lost" >&2
+    return 1
+  }
+}
+
+# Hooks fail open, so a command that does not resolve is silent: every hook
+# command of the rendered settings.json must start an executable that exists.
+every_hook_command_resolves() {
+  bad=0
+  for cmd in $(jq -r '[.hooks[][].hooks[].command] | .[]' "$HOME/.claude/settings.json" | awk '{print ($1 == "bash" || $1 == "sh") ? $2 : $1}' | sort -u); do
+    case "$cmd" in
+      */seeded-user-hook*) continue ;;
+      /*) [ -e "$cmd" ] || {
+        echo "hook command ${cmd} does not exist" >&2
+        bad=1
+      } ;;
+      *) command -v "$cmd" > /dev/null 2>&1 || {
+        echo "hook command ${cmd} is not on PATH" >&2
+        bad=1
+      } ;;
+    esac
+  done
+  return $bad
+}
+
+# What a session does all day, with the empty signing key of a server.
+session_actions_work() {
+  scratch=$(mktemp -d)
+  (
+    cd "$scratch" || exit 1
+    git init -q . && git commit -q --allow-empty -m "smoke" || exit 1
+    jj git init --colocate > /dev/null 2>&1 || exit 1
+    jj describe -m "smoke" > /dev/null 2>&1 && jj new > /dev/null 2>&1
+  )
+  rc=$?
+  rm -rf "$scratch"
+  return $rc
 }
 
 check "the answers are the server replica's: remote and claude_code" answers_are_the_replica
@@ -171,7 +227,10 @@ check "settings.json parses and runs both jj hooks" settings_list_the_hooks
 check "both hooks run on an empty event" hooks_run
 check "the guard allows a rooted jj command and blocks one without -R" guard_allows_and_blocks
 check "every skill of the installer is installed with its flag" skills_are_installed_with_their_flags
-check "the removed skills are absent" removed_skills_are_absent
+check "the retired skills are gone" removed_skills_are_absent
+check "the settings merge kept the user's own key and hook" settings_merge_kept_the_users_keys
+check "every hook command resolves to something that runs" every_hook_command_resolves
+check "git commit and jj describe work with the server's empty signing key" session_actions_work
 
 if [ "$failures" -ne 0 ]; then
   echo "${failures} check(s) failed" >&2
