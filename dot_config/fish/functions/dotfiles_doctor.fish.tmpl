@@ -236,8 +236,7 @@ function dotfiles_doctor --description "Check dotfiles health and tool installat
     # [[- if has "claude_code" $modules ]] #
 
     echo ""
-    echo "## Claude Code"
-    __check_tool_with_configs claude "" $managed_files
+    echo "## Claude Code skills"
     __check_claude_skills
     # [[- end ]] #
     # [[- if has "editor" $modules ]] #

@@ -30,7 +30,7 @@ apply_settings() { chezmoi_apply "$H" "$S"; }
   "model": "haiku",
   "hooks": {
     "SessionStart": [{"hooks": [{"type": "command", "command": "rex __internal session-start --agent claude"}]}],
-    "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "atuin hook claude-code"}]}]
+    "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "other-tool hook claude-code"}]}]
   }
 }
 EOF
@@ -38,7 +38,7 @@ EOF
   jq -e '.autoMode.x == 1 and .feedbackSurveyState.y == 2' "$S"
   jq -e '.model != "haiku"' "$S"
   jq -e '[.hooks.SessionStart[].hooks[].command] | any(startswith("rex __internal"))' "$S"
-  jq -e '[.hooks.PreToolUse[].hooks[].command] | any(. == "atuin hook claude-code")' "$S"
+  jq -e '[.hooks.PreToolUse[].hooks[].command] | any(. == "other-tool hook claude-code")' "$S"
 }
 
 @test "a managed hook at an old path is replaced, not run twice" {

@@ -17,7 +17,7 @@ command -v claude > /dev/null 2>&1 || {
   exit 0
 }
 
-atuin_bin="{{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/atuin{{ else }}{{ .chezmoi.homeDir }}/.local/bin/atuin{{ end }}"
+atuin_bin="{{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/atuin{{ else }}$HOME/.local/bin/atuin{{ end }}"
 
 if [ ! -x "$atuin_bin" ]; then
   echo "Claude MCP: $atuin_bin is not installed yet; run 'chezmoi apply' again after it is." >&2
