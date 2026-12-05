@@ -236,3 +236,9 @@ style = "green"
 
 [rust]
 style = "peach"
+
+# The hostname shows only on a remote server: remote.fish sets IS_REMOTE there.
+# Rex shells are not ssh shells, so ssh_only must be off.
+[hostname]
+ssh_only = false
+detect_env_vars = ["IS_REMOTE"]

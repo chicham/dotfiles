@@ -35,6 +35,11 @@ Dockerfile.linux
 docker-test.sh
 sandbox.sh
 
+# Server-only: the hostname marker in the prompt (see .chezmoi.toml.tmpl).
+{{ if not (get . "remote") }}
+.config/fish/conf.d/remote.fish
+{{ end }}
+
 # OS-specific exclusions
 {{ if eq .chezmoi.os "darwin" }}
 # Exclude Linux-specific files on macOS
@@ -55,8 +60,9 @@ Library/LaunchAgents/**
 .config/aerospace/**
 {{ end }}
 
-# Remote SSH server exclusions (when SSH_CLIENT is present)
-{{ if env "SSH_CLIENT" }}
+# Remote server exclusions: an ssh session (SSH_CLIENT), or a machine whose
+# chezmoi `remote` answer is true (a Rex shell sets no SSH_CLIENT).
+{{ if or (env "SSH_CLIENT") (get . "remote") }}
 # Terminal emulator configs (use system defaults on remote servers)
 # macOS-specific GUI applications
 .config/aerospace/**

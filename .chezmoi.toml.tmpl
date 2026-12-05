@@ -22,6 +22,10 @@ name = # [[ default (default .chezmoi.username (get . "name")) $ghLogin | quote 
 # [[ $defaultEmail = printf "%s@%s" ($ghName | lower | replace " " ".") $companyDomain ]] #
 # [[ end ]] #
 email = # [[ promptStringOnce . "email" (printf "Email (default: %s, press enter to accept)" $defaultEmail) $defaultEmail | quote ]] #
+# A remote server (e.g. reached through Rex) installs conf.d/remote.fish, which sets
+# IS_REMOTE so the prompt shows the hostname. Rex shells are not ssh shells, so
+# starship's ssh_only check alone would never fire there.
+remote = # [[ promptBoolOnce . "remote" "Is this a remote server, reached through Rex or ssh" false ]] #
 # Set the desired credential helper.
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"
