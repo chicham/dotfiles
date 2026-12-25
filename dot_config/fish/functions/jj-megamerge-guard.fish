@@ -98,8 +98,8 @@ function __jj_mm_check
     contains -- "$first" --version -V; and return 0
 
     # cwd drifts between tool calls, so the workspace is always explicit.
-    if test "$seg[2]" != -R; or not string match -q -- '/*' "$seg[3]"
-        __jj_mm_block "start with jj -R /abs/workspace <command>; the guard cannot expand variables"
+    if test "$seg[2]" != -R; or not set -q seg[3]
+        __jj_mm_block "start with jj -R /abs/workspace <command>"
         return 1
     end
     set -l repo $seg[3]
@@ -110,11 +110,17 @@ function __jj_mm_check
     end
     set -l sub $args[1]
     contains -- --help $args; or contains -- -h $args; or test "$sub" = help; and return 0
-    if contains -- "$sub" '' log diff show status st evolog interdiff issues
+    # A read needs no workspace check, so its path may be a shell variable.
+    if contains -- "$sub" log diff show status st evolog interdiff issues
         or contains -- "$args[1..2]" 'op log' 'op show' 'file show' 'file list' \
-            'workspace list' 'workspace root' 'workspace add' 'bookmark list' 'config list' 'config get'
+            'workspace list' 'workspace root' 'bookmark list' 'config list' 'config get'
         return 0
     end
+    if not string match -q -- '/*' "$seg[3]"
+        __jj_mm_block "jj $sub needs a literal absolute path after -R: the guard cannot expand variables, so it cannot check which workspace this changes"
+        return 1
+    end
+    test -z "$sub"; or test "$args[1..2]" = 'workspace add'; and return 0
 
     # Mutations below.
     if string match -qr -- '^(-A|-B|--insert-after|--insert-before|--after|--before|-i|--interactive|--tool|--ignore-immutable|--allow-backwards)($|=)|^-[AB].' $args
@@ -170,10 +176,13 @@ bookmark create/set/delete (not main, wip or a deploy bookmark), workspace forge
             set -q revs[1]; or set revs @
             set -l rules mm_on_wip mm_merges mm_stale mm_conflicts mm_stacked_on mm_forked
             # describe-then-new is the everyday loop, so describe carries the arm rules that `new`
-            # does not. An arm outside the deployed set, or one that grew since the deploy, is
-            # not a rule here: the push gate (mm_deploy_gate) and `jj deploy` check the set.
+            # does not, except mm_stale and mm_forked: a message changes no parent, `jj land` rebases
+            # a stale arm and `jj deploy` refuses a forked one. mm_stacked_on stays: describe rewrites
+            # every commit above, so it would stale the workspaces of the arms stacked there. An arm
+            # outside the deployed set, or one that grew since the deploy, is not a rule here: the
+            # push gate (mm_deploy_gate) and `jj deploy` check the set.
             if contains -- $sub describe desc
-                set rules mm_not_mine $rules
+                set rules mm_not_mine mm_on_wip mm_merges mm_conflicts mm_stacked_on
             end
             __jj_mm_rules $repo $revs[1] $rules
         case absorb rebase abandon squash edit split restore metaedit parallelize diffedit fix resolve sign unsign simplify-parents converge run

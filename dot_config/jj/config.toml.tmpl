@@ -244,7 +244,7 @@ label(if(current_working_copy, "working_copy"),
 "mm_forked(x)" = "chain(x) & ::(arm_tips() ~ ::x ~ descendants(x))"
 # mm_stale is not here: deploy only needs the arm to merge, and `jj land` rebases a stale arm
 # onto main itself, so a main that moved must not keep every other arm out of wip. The guard
-# still checks it on commit/describe in the owning workspace.
+# still checks it on `jj commit` in the owning workspace.
 "mm_arm_violations(x)" = "mm_merges(x) | mm_conflicts(x) | mm_stacked_on(x) | mm_forked(x)"
 # Extra rules on the parents given to `jj new`: one parent (`latest(x)` is a single
 # commit, so anything left over means a merge), not on or above wip, not an old main.
