@@ -1,5 +1,8 @@
 # chezmoi:template:left-delimiter="# [[" right-delimiter="]] #"
 # [[ if eq .chezmoi.os "darwin" ]] #
+# Added by "rex terminfo setup". Remove it with "rex terminfo remove".
+Include "# [[ .chezmoi.homeDir ]] #/.config/rex/ssh_config"
+
 Include /Users/hicham.randrianarivo/.colima/ssh_config
 # [[ end -]] #
 
