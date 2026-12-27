@@ -36,9 +36,7 @@ remote = # [[ $remote ]] #
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"
 # Your public SSH key for signing commits, retrieved from 1Password if available.
-# A remote server signs nothing and reads no Personal vault: its op runs as a
-# service account (OP_SERVICE_ACCOUNT_TOKEN, set by conf.d/remote.fish), and a
-# service account cannot be granted a Personal or Private vault.
+# A remote server signs nothing and has no 1Password account to read the key.
 # [[ if and (lookPath "op") (not $remote) ]] #
 signingKey = # [[ output "op" "read" "op://Personal/Github Signing/public key" | trim | quote ]] #
 # [[ end ]] #
