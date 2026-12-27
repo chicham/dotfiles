@@ -97,9 +97,13 @@ local P = "ctrl+a>"
 -- (readline's beginning-of-line).
 rex.bind(P .. "ctrl+a", "pane.send_key", { key = "ctrl+a" })
 
--- ----- Tabs -----
+-- ----- Tabs and sessions -----
+-- A tab is one screen of panes. A session groups tabs and lives on ONE host
+-- (this machine or a remote server), so the host is chosen when a session is
+-- created, never per tab:
+--   t  new tab in the current session, hence on the host you are looking at
+--   c  new session; asks which host (this machine or a remote one)
 -- No 1-9 bindings: on AZERTY the digits need Shift, so they never matched.
--- t for tab, as in zellij's tab mode (Ctrl+t).
 rex.bind(P .. "t", "client.tab.new")
 rex.bind(P .. "q", "client.tab.close")
 -- Panes live on the server: q, x and ctrl+q end them. These two only change
@@ -286,7 +290,7 @@ rex.action{
 rex.bind(P .. "i", "pane_info")
 
 -- ----- Sessions, search, palette -----
-rex.bind(P .. "c", "session.new")
+rex.bind(P .. "c", "session.new.on_host")
 
 -- Sessions only group tabs, so s fuzzy-finds any tab by name. The sidebar's
 -- tab filter (client.sidebar.filter.focus) would be the native choice, but

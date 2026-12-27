@@ -189,12 +189,12 @@ Each item has one home. Never copy it into a second one; link instead.
   `orgtool new`, close with `orgtool close` or `orgtool sweep`. Find or create the task without asking.
 - **Experiments → orgfiles**: hypotheses, runs in flight (`tracking.org`), dated results (logbook),
   leaderboard. Load `experiment-methodology` for what goes where.
-- **Metric values → the metrics store.** Notes and reports cite the store; they never copy numbers by hand.
+- **Metric values → artitrack (`at`) and the run's TensorBoard or W&B logs.** Notes and reports cite the run; they never copy numbers by hand.
 - **Personal TODOs and pending decisions → `gtd/`** (push, land, choices for the user).
 - **Links both ways:** a run that exposes a bug gets a logbook line `→ #N`, and the issue cites the
   `run_id` or the experiment's org `:ID:`. A `gtd/` TODO that becomes code work turns into an issue,
   and the TODO is closed or shrinks to a pointer.
 - **Closing an issue whose fix trains or evaluates a model:** before the issue closes, post an issue
   comment with the TensorBoard log path or the W&B run URL for each run that validates the fix.
-  Give a link only, never metric values; the numbers stay in the metrics store. Since `Closes: #N`
+  Give a link only, never metric values; the numbers stay in the run logs. Since `Closes: #N`
   closes the issue when the commit lands, the comment is a landing gate, like a drained review.
