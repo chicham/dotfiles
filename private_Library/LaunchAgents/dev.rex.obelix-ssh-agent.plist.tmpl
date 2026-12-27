@@ -1,0 +1,38 @@
+{{- if lookPath "op" -}}
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Lends this Mac's ssh agent to the Rex panes on obelix, over the Tailscale
+     tunnel of dev.rex.fwd-obelix-ssh. The remote command publishes the forwarded
+     socket at ~/.ssh/rex-agent.sock, which remote.fish exports in Rex panes.
+     "rex forward ssh-agent" replaces this once obelix's server speaks API 29.
+     -S none: a shared connection opened without -A would carry no agent.
+     -tt: the remote sleep gets a SIGHUP when the connection drops. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.rex.obelix-ssh-agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/ssh</string>
+    <string>-tt</string>
+    <string>-A</string>
+    <string>-S</string>
+    <string>none</string>
+    <string>-o</string>
+    <string>BatchMode=yes</string>
+    <string>obelix-git</string>
+    <string>ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/rex-agent.sock; exec sleep infinity</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>StandardOutPath</key>
+  <string>/tmp/rex-obelix-ssh-agent.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/rex-obelix-ssh-agent.log</string>
+</dict>
+</plist>
+{{ end -}}

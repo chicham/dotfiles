@@ -1,0 +1,15 @@
+#!/bin/sh
+# plist sha256: {{ include "private_Library/LaunchAgents/dev.rex.obelix-ssh-agent.plist.tmpl" | sha256sum }}
+# (Re)load the launchd job that lends this Mac's ssh agent to Rex panes on obelix.
+set -eu
+
+label=dev.rex.obelix-ssh-agent
+plist="$HOME/Library/LaunchAgents/$label.plist"
+[ -s "$plist" ] || exit 0
+
+domain="gui/$(id -u)"
+if launchctl print "$domain/$label" > /dev/null 2>&1; then
+  launchctl bootout "$domain/$label" || true
+  sleep 1
+fi
+launchctl bootstrap "$domain" "$plist" || echo "Could not load $label" >&2

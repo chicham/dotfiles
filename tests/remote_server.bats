@@ -46,3 +46,14 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   run env -i HOME="$H" PATH="$PATH" bash --norc -c ". '$REPO_ROOT/dot_profile'; echo \$FROM_PROFILE_LOCAL"
   [ "$output" = profile ]
 }
+
+@test "remote.fish points Rex panes, and only them, at the forwarded ssh agent" {
+  command -v fish > /dev/null || skip "fish not installed"
+  mkdir -p "$H/.ssh"
+  ln -s /nonexistent "$H/.ssh/rex-agent.sock"
+  show="source '$REPO_ROOT/dot_config/fish/conf.d/remote.fish'; echo \$SSH_AUTH_SOCK"
+  run env -i HOME="$H" PATH="$PATH" REX_BLOCK=b SSH_AUTH_SOCK=/old fish --no-config -c "$show"
+  [ "$output" = "$H/.ssh/rex-agent.sock" ]
+  run env -i HOME="$H" PATH="$PATH" SSH_AUTH_SOCK=/old fish --no-config -c "$show"
+  [ "$output" = /old ]
+}
