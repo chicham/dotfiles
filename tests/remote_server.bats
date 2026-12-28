@@ -16,6 +16,7 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   set_remote true
   managed=$(chezmoi_managed "$H")
   printf '%s\n' "$managed" | grep -qxF .config/fish/conf.d/remote.fish
+  printf '%s\n' "$managed" | grep -qxF .config/systemd/user/rex.service.d/ssh-agent.conf
   ! printf '%s\n' "$managed" | grep -qxF .ssh/config
   [ -z "$(printf '%s\n' "$managed" | grep -E '^\.ssh(/|$)')" ]
 }
@@ -24,6 +25,7 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   set_remote false
   managed=$(chezmoi_managed "$H")
   ! printf '%s\n' "$managed" | grep -qxF .config/fish/conf.d/remote.fish
+  ! printf '%s\n' "$managed" | grep -qxF .config/systemd/user/rex.service.d/ssh-agent.conf
   printf '%s\n' "$managed" | grep -qxF .ssh/config
 }
 

@@ -1,24 +1,29 @@
 {{- if lookPath "op" -}}
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Lends this Mac's 1Password ssh agent to the Rex panes on obelix. Rex gives
-     every pane its own SSH_AUTH_SOCK, and the forward connects them all to this
-     agent, open panes included. No session is named: the forward serves the
-     server's default session only. launchd restarts it when the connection
-     drops. -->
+<!-- Lends this Mac's 1Password ssh agent to every Rex session on obelix, over the
+     tunnel of dev.rex.fwd-obelix-ssh. The remote command publishes the forwarded
+     socket at ~/.ssh/rex-agent.sock, the agent that obelix's Rex server falls
+     back to (rex.service.d/ssh-agent.conf). "rex forward ssh-agent" would serve
+     one session only.
+     -A forwards the IdentityAgent of ~/.ssh/config, which is 1Password's.
+     -S none: a shared connection opened without -A would carry no agent.
+     -tt: the remote sleep gets a SIGHUP when the connection drops. -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
   <string>dev.rex.obelix-ssh-agent</string>
   <key>ProgramArguments</key>
   <array>
-    <string>{{ .chezmoi.homeDir }}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex</string>
+    <string>/usr/bin/ssh</string>
+    <string>-tt</string>
+    <string>-A</string>
     <string>-S</string>
+    <string>none</string>
+    <string>-o</string>
+    <string>BatchMode=yes</string>
     <string>obelix</string>
-    <string>forward</string>
-    <string>ssh-agent</string>
-    <string>--agent</string>
-    <string>{{ .chezmoi.homeDir }}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock</string>
+    <string>ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/rex-agent.sock; exec sleep infinity</string>
   </array>
   <key>RunAtLoad</key>
   <true/>

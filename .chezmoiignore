@@ -35,9 +35,12 @@ Dockerfile.linux
 docker-test.sh
 sandbox.sh
 
-# Server-only: the hostname marker in the prompt (see .chezmoi.toml.tmpl).
+# Server-only: the hostname marker in the prompt (see .chezmoi.toml.tmpl) and
+# the ssh agent of the Rex server.
 {{ if not (get . "remote") }}
 .config/fish/conf.d/remote.fish
+.config/systemd
+.config/systemd/**
 {{ end }}
 
 # OS-specific exclusions

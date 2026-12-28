@@ -13,7 +13,8 @@ What this repository adds to [artefiles](https://github.com/artefactory/artefile
 - `~/.config/fish/functions/view.fish` - fish function `view` (interactive alias `v`): show a file with the viewer matching its extension ([mcat](https://github.com/Skardyy/mcat), [fx](https://fx.wtf), [duckdb](https://duckdb.org/), [hl](https://github.com/pamburus/hl), [lnav](https://lnav.org/), [ouch](https://github.com/ouch-org/ouch), [hexyl](https://github.com/sharkdp/hexyl)), falling back to `bat`; tables, JSON, YAML, TOML (fx) and compressed logs (lnav) print through `bat` and return to the shell; tables show the first 40 rows through DuckDB, whose `excel` and `sqlite` extensions are installed on apply; the viewers are installed by Homebrew on macOS
 - `~/.local/bin/rex-agent` - start a Claude Code agent in its own Rex window (or split pane) of the project's session, optionally in a new jj workspace; prints the window and block ids as JSON
 - `~/.local/bin/rex-session` - print or create the Rex session of the project holding a directory
-- `~/Library/LaunchAgents/dev.rex.obelix-ssh-agent.plist` - launchd job that runs `rex forward ssh-agent`, which lends the Mac's 1Password ssh agent to the Rex panes on obelix (macOS, needs `op`)
+- `~/Library/LaunchAgents/dev.rex.obelix-ssh-agent.plist` - launchd job that lends the Mac's 1Password ssh agent to every Rex session on obelix, through one ssh connection that publishes it at `~/.ssh/rex-agent.sock` there (macOS, needs `op`)
+- `~/.config/systemd/user/rex.service.d/ssh-agent.conf` - makes that socket the default ssh agent of the Rex server (remote servers only; read when `rex.service` restarts)
 - `~/.config/rex/scripts/tab-pick` - fzf popup that jumps to any tab in any session by name (bound to `Ctrl+A s`)
 
 ### Claude Code × Rex
