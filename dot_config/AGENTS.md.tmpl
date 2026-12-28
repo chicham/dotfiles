@@ -64,9 +64,9 @@ Accuracy drops as context grows. Keep it small and recoverable. Load `/context-h
   cheap to spot) and `model: "sonnet"` to ones that edit code, unless the user names another model or the
   agent type fixes its own (the `/scout` stays Haiku). An Agent call without `model` falls back to
   `CLAUDE_CODE_SUBAGENT_MODEL` (sonnet, set in `settings.json`), never to the main model.
-- Checkpoint decisions, paths and open items to org (`~/.orgfiles/agents/`) at each phase end.
+- Write no checkpoint: atuin records every session as a thread, and the next session resumes from it.
   Do not suggest a reset because the context grew: the warning at 95% of the auto-compact window is the
-  size signal. On it, checkpoint, then suggest `/clear` rather than `/compact`.
+  size signal. On it, suggest `/clear` rather than `/compact`.
 - **Token budget.** Every turn re-reads the whole context, so context size times turns is the cost.
   - Main sessions run on Opus 5.5 at its default effort (medium). Escalate in this order: (1) add
     self-verification (prek, build, script); (2) raise effort one level with `/effort`; (3) move up a
