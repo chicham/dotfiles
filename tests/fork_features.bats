@@ -56,9 +56,15 @@ lacks() {
   local f bad=0
   for f in "$REPO_ROOT/private_dot_ssh/config.tmpl" "$REPO_ROOT/.chezmoi.toml.tmpl"; do
     awk '
-      /lookPath "op"/ { guarded = 1 }
-      /onepasswordRead|output "op"/ && !guarded { print FILENAME ":" FNR ": unguarded op call"; bad = 1 }
-      /\[\[-? end/ { guarded = 0 }
+      # An inner block must not end the guard of the block around it.
+      /\[\[-? *(if|range|with) / { guard[++depth] = /lookPath "op"/ }
+      /\[\[-? *else/ { guard[depth] = /lookPath "op"/ }
+      /onepasswordRead|output "op"/ {
+        guarded = 0
+        for (i = 1; i <= depth; i++) if (guard[i]) guarded = 1
+        if (!guarded) { print FILENAME ":" FNR ": unguarded op call"; bad = 1 }
+      }
+      /\[\[-? *end/ { depth-- }
       END { exit bad }
     ' "$f" || bad=1
   done
