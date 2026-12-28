@@ -922,5 +922,7 @@ rex.bind("alt+[Digit0]", "type_text", { text = "@" })
 rex.bind("alt+[Minus]", "type_text", { text = "]" })
 rex.bind("alt+[Equal]", "type_text", { text = "}" })
 
--- Claude Code reopens by itself after a Rex restart only under ~/code.
-rex.set("resume.trust.claude.dir", "~/code")
+-- Claude Code reopens by itself after a Rex restart only under these folders:
+-- ~/code on the Mac, ~/Work and ~/claude on obelix. It also needs the hooks
+-- that `rex skill setup` installs on each machine.
+rex.set("resume.trust.claude.dir", { "~/code", "~/Work", "~/claude" })
