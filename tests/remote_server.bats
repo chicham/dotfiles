@@ -57,3 +57,33 @@ set_remote() { printf 'remote = %s\n' "$1" >> "$H/.config/chezmoi/chezmoi.toml";
   run env -i HOME="$H" PATH="$PATH" REX_BLOCK=b SSH_AUTH_SOCK=/pane fish --no-config -c "$show"
   [ "$output" = /pane ]
 }
+
+# render FILE — print one managed file as chezmoi would write it.
+render() {
+  XDG_CONFIG_HOME="$H/.config" HOME="$H" chezmoi cat --config "$H/.config/chezmoi/chezmoi.toml" \
+    --destination "$H" --source "$(test_source)" "$H/$1"
+}
+
+@test "with a signing key, a remote server signs at push and never calls op-ssh-sign" {
+  set_remote true
+  printf 'signingKey = "ssh-ed25519 AAAA"\n' >> "$H/.config/chezmoi/chezmoi.toml"
+  jj_config=$(render .config/jj/config.toml)
+  printf '%s\n' "$jj_config" | grep -qxF 'key = "ssh-ed25519 AAAA"'
+  printf '%s\n' "$jj_config" | grep -qxF 'git-sign-on-push = "~signed() & mine()"'
+  [ -z "$(printf '%s\n' "$jj_config" | grep -E '^behavior|op-ssh-sign')" ]
+  [ -z "$(render .gitconfig | grep -E 'gpgsign|program = .*op-ssh-sign')" ]
+}
+
+@test "with a signing key, a workstation signs every rewrite through op-ssh-sign" {
+  set_remote false
+  printf 'signingKey = "ssh-ed25519 AAAA"\n' >> "$H/.config/chezmoi/chezmoi.toml"
+  jj_config=$(render .config/jj/config.toml)
+  printf '%s\n' "$jj_config" | grep -qxF 'behavior = "own"'
+  printf '%s\n' "$jj_config" | grep -q '^program = .*op-ssh-sign"$'
+  render .gitconfig | grep -q 'gpgsign = true'
+}
+
+@test "without a signing key, no jj signing setting is written" {
+  set_remote true
+  [ -z "$(render .config/jj/config.toml | grep -E '^\[signing\]|^git-sign-on-push')" ]
+}

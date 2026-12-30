@@ -2,7 +2,7 @@ function pr --description 'Check a stack against the PR gates, preview its PRs, 
     # Single source of truth for `jj pr` (see the alias in ~/.config/jj/config.toml).
     # Usage: jj pr <arm-tip> [--push [--open]]
     #   no flag        read-only: gates + `jj-stack submit --dry-run`
-    #   --push         submit; new PRs are drafts
+    #   --push         sign the unsigned commits, then submit; new PRs are drafts
     #   --push --open  submit and mark every PR in the stack ready for review
     # One PR is one commit, so every level of the stack is checked. <arm-tip> is
     # always named: jj-stack's own default resolves to the empty scratch commit.
@@ -55,6 +55,18 @@ function pr --description 'Check a stack against the PR gates, preview its PRs, 
     echo "pr: $depth PR(s) in this stack"
     test $depth -ge 4; and echo "pr: warning, a stack this deep is slow to review and every edit to a lower level force-pushes the levels above it" >&2
     test $failed -ne 0; and return 1
+
+    # jj-stack pushes with raw git, which never runs revsets.git-sign-on-push. A machine
+    # with no signing backend (see [signing] in the jj config) pushes unsigned, as before.
+    if set -q _flag_push; and test -n "$(jj $repo_args config get signing.backend 2>/dev/null)"
+        set -l unsigned "$stack & mine() & mutable() & ~signed()"
+        if test -n "$(jj $repo_args log --no-graph -r $unsigned -T commit_id)"
+            if not jj $repo_args sign -r $unsigned
+                echo "pr: could not sign the stack; nothing pushed. Is the signing key in the ssh agent? (ssh-add -l)" >&2
+                return 1
+            end
+        end
+    end
 
     set -l root (jj $repo_args workspace root)
     set -l mode --draft

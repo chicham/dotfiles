@@ -20,7 +20,8 @@
     signingkey = # [[ .signingKey ]] #
 # [[ end -]] #
 
-# [[ if and (hasKey . "signingKey") (ne .signingKey "") -]] #
+# A remote server has no op-ssh-sign, so git signs nothing there; jj signs at push.
+# [[ if and (hasKey . "signingKey") (ne .signingKey "") (not (get . "remote")) -]] #
 [commit]
     # Sign commits by default
     gpgsign = true
