@@ -15,9 +15,10 @@ email = # [[ .email | quote ]] #
 
 # [[ if and (hasKey . "signingKey") (ne .signingKey "") -]] #
 [signing]
-behavior = "own"
 backend = "ssh"
 key = # [[ .signingKey | quote ]] #
+# [[ if not (get . "remote") -]] #
+behavior = "own"
 sign-all = true
 
 [signing.backends.ssh]
@@ -25,6 +26,10 @@ sign-all = true
 program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
 # [[ else -]] #
 program = "/usr/local/bin/op-ssh-sign"
+# [[ end -]] #
+# [[ else -]] #
+# The key is only in the forwarded ssh agent, which may be disconnected, so no
+# behavior = "own" here: a rewrite would fail. revsets.git-sign-on-push signs at push.
 # [[ end -]] #
 # [[ end -]] #
 [git]
@@ -145,6 +150,10 @@ log = "megamerge()"
 # Bare `jj fix` rewrites my arm only (jj also refits its descendants, i.e. wip). jj's default,
 # reachable(@, mutable()), walks through wip into every peer's arm; same scope as automerge.
 fix = "(chain(@) & mutable()) ~ wip_area() ~ ::(working_copies() ~ @ ~ wip_area())"
+# [[ if and (hasKey . "signingKey") (ne .signingKey "") -]] #
+# `jj git push` signs my unsigned commits first. jj-stack does not read this: pr.fish signs for it.
+git-sign-on-push = "~signed() & mine()"
+# [[ end -]] #
 
 [templates]
 log = '''

@@ -36,8 +36,15 @@ remote = # [[ $remote ]] #
 # Examples: "!gh auth git-credential", "osxkeychain", "cache --timeout=3600"
 credentialHelper = "!gh auth git-credential"
 # Your public SSH key for signing commits, retrieved from 1Password if available.
-# A remote server signs nothing and has no 1Password account to read the key.
-# [[ if and (lookPath "op") (not $remote) ]] #
+# A remote server has no 1Password account: it takes the key named "Github Signing"
+# from the forwarded ssh agent, else keeps the stored one when the agent is away.
+# [[ if $remote ]] #
+# [[   $agentKey := output "sh" "-c" "ssh-add -L 2>/dev/null | sed -n 's/ Github Signing$//p' | head -n 1" | trim ]] #
+# [[   $signingKey := default (get . "signingKey") $agentKey ]] #
+# [[   if $signingKey ]] #
+signingKey = # [[ $signingKey | quote ]] #
+# [[   end ]] #
+# [[ else if lookPath "op" ]] #
 signingKey = # [[ output "op" "read" "op://Personal/Github Signing/public key" | trim | quote ]] #
 # [[ end ]] #
 # [[ $choices := list ]] #
